@@ -1,14 +1,14 @@
 import { Router } from "express";
-import { db } from "../db.js";
+import { sorgu } from "../db.js";
 
 const router = Router();
 
-// Her gün farklı bir söz döner, gün sayısına göre sırayla
-router.get("/bugun", (_req, res) => {
-  const hepsi = db.prepare("SELECT id, metin FROM motivasyonlar ORDER BY id").all();
+// Her gün farklı bir söz döner
+router.get("/bugun", async (_req, res) => {
+  const { rows } = await sorgu("SELECT id, metin FROM motivasyonlar ORDER BY id");
   const bugun = new Date();
   const gun = Math.floor(Date.UTC(bugun.getFullYear(), bugun.getMonth(), bugun.getDate()) / 86400000);
-  res.json(hepsi[gun % hepsi.length]);
+  res.json(rows[gun % rows.length]);
 });
 
 export default router;

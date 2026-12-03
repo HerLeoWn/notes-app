@@ -1,76 +1,13 @@
-import Database from "better-sqlite3";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { mkdirSync } from "node:fs";
+import pg from "pg";
 
-const klasor = process.env.DB_KLASORU ?? path.join(path.dirname(fileURLToPath(import.meta.url)), "data");
-mkdirSync(klasor, { recursive: true });
+// Railway'in verdiği DATABASE_URL ile bağlanır
+export const pool = new pg.Pool({
+  connectionString: process.env.DATABASE_URL,
+  // Railway'in iç ağında SSL gerekmez. Bağlantı SSL hatası verirse DB_SSL=1 ekle.
+  ssl: process.env.DB_SSL === "1" ? { rejectUnauthorized: false } : false,
+});
 
-export const db = new Database(path.join(klasor, "notlar.db"));
-db.pragma("journal_mode = WAL");
-db.pragma("foreign_keys = ON");
-
-// Şema sürümü 3: şifre ve oturum tabloları eklendi, eski test verisi sıfırlanır
-const SEMA_SURUMU = 3;
-
-if (db.pragma("user_version", { simple: true }) < SEMA_SURUMU) {
-  db.exec(`
-    DROP TABLE IF EXISTS oturumlar;
-    DROP TABLE IF EXISTS hareketler;
-    DROP TABLE IF EXISTS gorevler;
-    DROP TABLE IF EXISTS notlar;
-    DROP TABLE IF EXISTS kullanicilar;
-    DROP TABLE IF EXISTS konular;
-    DROP TABLE IF EXISTS dersler;
-    DROP TABLE IF EXISTS sinavlar;
-  `);
-  db.pragma(`user_version = ${SEMA_SURUMU}`);
-}
-
-db.exec(`
-  CREATE TABLE IF NOT EXISTS kullanicilar (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    ad TEXT NOT NULL UNIQUE COLLATE NOCASE,
-    sifre_hash TEXT NOT NULL,
-    olusturma TEXT NOT NULL
-  );
-
-  CREATE TABLE IF NOT EXISTS oturumlar (
-    token TEXT PRIMARY KEY,
-    kullanici_id INTEGER NOT NULL REFERENCES kullanicilar(id) ON DELETE CASCADE,
-    olusturma TEXT NOT NULL
-  );
-
-  CREATE TABLE IF NOT EXISTS hareketler (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    kullanici_id INTEGER NOT NULL REFERENCES kullanicilar(id) ON DELETE CASCADE,
-    tip TEXT NOT NULL,
-    metin TEXT NOT NULL,
-    zaman TEXT NOT NULL
-  );
-
-  CREATE TABLE IF NOT EXISTS gorevler (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    kullanici_id INTEGER REFERENCES kullanicilar(id) ON DELETE SET NULL,
-    baslik TEXT NOT NULL,
-    tarih TEXT NOT NULL,
-    tamamlandi INTEGER NOT NULL DEFAULT 0
-  );
-
-  CREATE TABLE IF NOT EXISTS notlar (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    kullanici_id INTEGER REFERENCES kullanicilar(id) ON DELETE SET NULL,
-    baslik TEXT NOT NULL,
-    tuval TEXT NOT NULL DEFAULT '{"kutular":[],"oklar":[]}',
-    olusturma TEXT NOT NULL,
-    guncelleme TEXT NOT NULL
-  );
-
-  CREATE TABLE IF NOT EXISTS motivasyonlar (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    metin TEXT NOT NULL
-  );
-`);
+export const sorgu = (metin, degerler) => pool.query(metin, degerler);
 
 const MOTIVASYONLAR = [
   "Bugün attığın küçük adım, yarının büyük farkı.",
@@ -85,7 +22,58 @@ const MOTIVASYONLAR = [
   "Emek, sonuçtan önce gelir ve asla boşa gitmez.",
 ];
 
-if (db.prepare("SELECT COUNT(*) AS n FROM motivasyonlar").get().n === 0) {
-  const ekle = db.prepare("INSERT INTO motivasyonlar (metin) VALUES (?)");
-  for (const metin of MOTIVASYONLAR) ekle.run(metin);
+// Tablolar yoksa oluşturur, motivasyon sözlerini ilk seferde yükler
+export async function semayiKur() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS kullanicilar (
+      id SERIAL PRIMARY KEY,
+      ad TEXT NOT NULL,
+      sifre_hash TEXT NOT NULL,
+      olusturma TEXT NOT NULL
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS kullanicilar_ad_idx ON kullanicilar (LOWER(ad));
+
+    CREATE TABLE IF NOT EXISTS oturumlar (
+      token TEXT PRIMARY KEY,
+      kullanici_id INTEGER NOT NULL REFERENCES kullanicilar(id) ON DELETE CASCADE,
+      olusturma TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS hareketler (
+      id SERIAL PRIMARY KEY,
+      kullanici_id INTEGER NOT NULL REFERENCES kullanicilar(id) ON DELETE CASCADE,
+      tip TEXT NOT NULL,
+      metin TEXT NOT NULL,
+      zaman TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS gorevler (
+      id SERIAL PRIMARY KEY,
+      kullanici_id INTEGER REFERENCES kullanicilar(id) ON DELETE SET NULL,
+      baslik TEXT NOT NULL,
+      tarih TEXT NOT NULL,
+      tamamlandi BOOLEAN NOT NULL DEFAULT FALSE
+    );
+
+    CREATE TABLE IF NOT EXISTS notlar (
+      id SERIAL PRIMARY KEY,
+      kullanici_id INTEGER REFERENCES kullanicilar(id) ON DELETE SET NULL,
+      baslik TEXT NOT NULL,
+      tuval TEXT NOT NULL DEFAULT '{"kutular":[],"oklar":[]}',
+      olusturma TEXT NOT NULL,
+      guncelleme TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS motivasyonlar (
+      id SERIAL PRIMARY KEY,
+      metin TEXT NOT NULL
+    );
+  `);
+
+  const { rows } = await sorgu("SELECT COUNT(*)::int AS n FROM motivasyonlar");
+  if (rows[0].n === 0) {
+    for (const metin of MOTIVASYONLAR) {
+      await sorgu("INSERT INTO motivasyonlar (metin) VALUES ($1)", [metin]);
+    }
+  }
 }
