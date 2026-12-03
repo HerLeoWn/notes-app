@@ -1,0 +1,16 @@
+{
+  "expo": {
+    "name": "NotEs",
+    "slug": "notes-app",
+    "scheme": "notes",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "icon": "./assets/icon.png",
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": ["expo-router", "expo-font"]
+  }
+}
