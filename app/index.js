@@ -1,20 +1,24 @@
-import { useCallback, useEffect, useState } from "react";
-import { Text, StyleSheet, View, useWindowDimensions } from "react-native";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Text, StyleSheet, View, Pressable, useWindowDimensions } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { theme } from "@/theme";
 import { api } from "@/services/api";
 import { useKullanici } from "@/shared/kullanici/KullaniciContext";
+import { useToast } from "@/shared/toast/ToastContext";
+import { onayAl } from "@/shared/onayAl";
 import Sayfa from "@/shared/components/Sayfa";
 import MotivasyonKarti from "@/features/ana-ekran/components/MotivasyonKarti";
 import NotEkleButonu from "@/features/ana-ekran/components/NotEkleButonu";
 import GorevListesi from "@/features/ana-ekran/components/GorevListesi";
 import HareketAkisi from "@/features/ana-ekran/components/HareketAkisi";
+import IlerlemeCubugu from "@/features/ana-ekran/components/IlerlemeCubugu";
 import { selamlama } from "@/features/ana-ekran/selamlama";
 
 export default function AnaEkran() {
   const { width } = useWindowDimensions();
   const genis = width >= 900;
-  const { kullanici } = useKullanici();
+  const { kullanici, cikisYap } = useKullanici();
+  const toast = useToast();
 
   const [motivasyon, setMotivasyon] = useState(null);
   const [motivasyonHatasi, setMotivasyonHatasi] = useState(false);
@@ -35,29 +39,49 @@ export default function AnaEkran() {
       setHareketler(h);
       setUyari("");
     } catch (e) {
-      setUyari(`Veriler yüklenemedi: ${e.message}`);
+      setUyari(e.message);
     }
   }, []);
 
-  // Ana ekrana her dönüşte veriler yenilenir
   useFocusEffect(
     useCallback(() => {
       yenile();
     }, [yenile])
   );
 
+  const ilerleme = useMemo(
+    () => ({ toplam: gorevler.length, tamam: gorevler.filter((g) => g.tamamlandi).length }),
+    [gorevler]
+  );
+
   const gorevEkle = async (baslik) => {
-    await api.gorevEkle(baslik).catch((e) => setUyari(e.message));
+    try {
+      await api.gorevEkle(baslik);
+      toast("Görev eklendi");
+    } catch (e) {
+      toast(e.message, "hata");
+    }
     yenile();
   };
 
   const gorevDurum = async (id, tamamlandi) => {
-    await api.gorevDurumu(id, tamamlandi).catch((e) => setUyari(e.message));
+    try {
+      await api.gorevDurumu(id, tamamlandi);
+      if (tamamlandi) toast("Güzel, bir adım daha!");
+    } catch (e) {
+      toast(e.message, "hata");
+    }
     yenile();
   };
 
   const gorevSil = async (id) => {
-    await api.gorevSil(id).catch((e) => setUyari(e.message));
+    if (!(await onayAl("Bu görev silinsin mi?"))) return;
+    try {
+      await api.gorevSil(id);
+      toast("Görev silindi");
+    } catch (e) {
+      toast(e.message, "hata");
+    }
     yenile();
   };
 
@@ -65,14 +89,18 @@ export default function AnaEkran() {
 
   const solKolon = (
     <View style={genis ? styles.solKolon : null}>
-      <Text style={theme.type.etiket}>
-        {selamlama()} {kullanici.ad}
-      </Text>
+      <View style={styles.ust}>
+        <Text style={theme.type.etiket}>
+          {selamlama()} {kullanici.ad}
+        </Text>
+        <Pressable onPress={cikisYap} hitSlop={12}>
+          <Text style={styles.cikis}>Çıkış</Text>
+        </Pressable>
+      </View>
+
       <Text style={[theme.type.baslik, styles.ustBosluk]}>Bugün ne üzerinde çalışalım?</Text>
 
-      <MotivasyonKarti metin={motivasyon?.metin} hata={motivasyonHatasi} />
-
-      <NotEkleButonu onPress={() => router.push("/not/yeni")} />
+      {ilerleme.toplam > 0 && <IlerlemeCubugu tamam={ilerleme.tamam} toplam={ilerleme.toplam} />}
 
       <View style={styles.bolum}>
         <Text style={theme.type.altBaslik}>Bugünkü görevler</Text>
@@ -83,6 +111,10 @@ export default function AnaEkran() {
           onSil={gorevSil}
         />
       </View>
+
+      <NotEkleButonu onPress={() => router.push("/not/yeni")} />
+
+      <MotivasyonKarti metin={motivasyon?.metin} hata={motivasyonHatasi} />
     </View>
   );
 
@@ -91,18 +123,26 @@ export default function AnaEkran() {
       <View style={styles.bolum}>
         <Text style={theme.type.altBaslik}>Notlarım</Text>
         {notlar.length === 0 ? (
-          <Text style={styles.bos}>Henüz not yok. İlk notunu ekle.</Text>
+          <Text style={styles.bos}>Henüz not yok. İlk notunu ekleyerek başla.</Text>
         ) : (
           <View style={styles.izgara}>
             {notlar.map((n) => (
-              <View key={n.id} style={[styles.notKart, genis && styles.notKartGenis]}>
+              <Pressable
+                key={n.id}
+                onPress={() => router.push(`/not/${n.id}`)}
+                style={({ pressed }) => [
+                  styles.notKart,
+                  genis && styles.notKartGenis,
+                  pressed && { opacity: 0.85 },
+                ]}
+              >
                 <Text style={theme.type.altBaslik} numberOfLines={2}>
                   {n.baslik}
                 </Text>
                 <Text style={styles.notAlt}>
                   {n.sahibi ?? "Bilinmeyen"} · {new Date(n.olusturma).toLocaleDateString("tr-TR")}
                 </Text>
-              </View>
+              </Pressable>
             ))}
           </View>
         )}
@@ -137,6 +177,8 @@ const styles = StyleSheet.create({
   iki: { flexDirection: "row", gap: theme.spacing.xl, alignItems: "flex-start" },
   solKolon: { flex: 1 },
   sagKolon: { flex: 1.2 },
+  ust: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  cikis: { fontFamily: theme.fonts.yari, fontSize: 14, color: theme.colors.metinSolgun },
   ustBosluk: { marginTop: 6 },
   bolum: { marginTop: theme.spacing.xl },
   bos: { fontFamily: theme.fonts.normal, fontSize: 16, color: theme.colors.metinSolgun, marginTop: theme.spacing.sm },

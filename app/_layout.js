@@ -10,12 +10,12 @@ import {
 } from "@expo-google-fonts/nunito";
 import { theme } from "@/theme";
 import { KullaniciProvider, useKullanici } from "@/shared/kullanici/KullaniciContext";
+import { ToastProvider } from "@/shared/toast/ToastContext";
 
 function Kabuk() {
   const { kullanici, yukleniyor } = useKullanici();
   const ilkSegment = useSegments()[0];
 
-  // Giriş yoksa giriş ekranına, giriş varsa ana ekrana yönlendir
   useEffect(() => {
     if (yukleniyor) return;
     const girisEkrani = ilkSegment === "giris";
@@ -31,7 +31,6 @@ function Kabuk() {
     );
   }
 
-  // Slot: eşleşen sayfayı provider'ın içinde çizer
   return <Slot />;
 }
 
@@ -48,8 +47,10 @@ export default function RootLayout() {
 
   return (
     <KullaniciProvider>
-      <StatusBar style="dark" />
-      <Kabuk />
+      <ToastProvider>
+        <StatusBar style="dark" />
+        <Kabuk />
+      </ToastProvider>
     </KullaniciProvider>
   );
 }

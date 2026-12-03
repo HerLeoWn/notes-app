@@ -6,17 +6,17 @@ import { hareketKaydet } from "../lib/hareket.js";
 const router = Router();
 
 router.get("/", (req, res) => {
-  const tarih = String(req.query.tarih ?? bugunTarih());
+  const bugun = String(req.query.tarih ?? bugunTarih());
   const liste = db
     .prepare(
-      `SELECT g.id, g.baslik, g.tamamlandi, k.ad AS sahibi
+      `SELECT g.id, g.baslik, g.tamamlandi, g.tarih, k.ad AS sahibi
        FROM gorevler g
        LEFT JOIN kullanicilar k ON k.id = g.kullanici_id
-       WHERE g.tarih = ?
-       ORDER BY g.id`
+       WHERE g.tarih = ? OR (g.tamamlandi = 0 AND g.tarih < ?)
+       ORDER BY g.tamamlandi, g.tarih, g.id`
     )
-    .all(tarih);
-  res.json(liste.map((g) => ({ ...g, tamamlandi: !!g.tamamlandi })));
+    .all(bugun, bugun);
+  res.json(liste.map((g) => ({ ...g, tamamlandi: !!g.tamamlandi, gecmis: g.tarih < bugun })));
 });
 
 router.post("/", (req, res) => {

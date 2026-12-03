@@ -12,12 +12,14 @@ import { router } from "expo-router";
 import { theme } from "@/theme";
 import { api } from "@/services/api";
 import Sayfa from "@/shared/components/Sayfa";
+import { useToast } from "@/shared/toast/ToastContext";
 
 export default function YeniNot() {
   const [baslik, setBaslik] = useState("");
   const [icerik, setIcerik] = useState("");
   const [kaydediliyor, setKaydediliyor] = useState(false);
   const [hata, setHata] = useState("");
+  const toast = useToast();
 
   const geri = () => (router.canGoBack() ? router.back() : router.replace("/"));
 
@@ -30,6 +32,7 @@ export default function YeniNot() {
     setHata("");
     try {
       await api.notEkle({ baslik: baslik.trim(), icerik });
+      toast("Not eklendi");
       geri();
     } catch (e) {
       setHata(`Kaydedilemedi: ${e.message}`);

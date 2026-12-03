@@ -39,6 +39,7 @@ export default function GorevListesi({ gorevler, onEkle, onDurum, onSil }) {
               <Text style={[styles.yazi, g.tamamlandi && styles.tamam]}>{g.baslik}</Text>
             </Pressable>
             {g.sahibi && <Text style={styles.sahip}>{g.sahibi}</Text>}
+            {g.gecmis && <Text style={styles.gecmis}>önceki gün</Text>}
             <Pressable onPress={() => onSil(g.id)} hitSlop={8}>
               <Text style={styles.sil}>×</Text>
             </Pressable>
@@ -50,6 +51,7 @@ export default function GorevListesi({ gorevler, onEkle, onDurum, onSil }) {
 }
 
 const styles = StyleSheet.create({
+  gecmis: { fontFamily: theme.fonts.normal, fontSize: 12, color: theme.colors.metinSolgun },
   girisSatiri: { flexDirection: "row", gap: theme.spacing.sm, marginTop: theme.spacing.sm },
   girdi: {
     flex: 1,
