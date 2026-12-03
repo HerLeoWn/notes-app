@@ -10,11 +10,12 @@ export const db = new Database(path.join(klasor, "notlar.db"));
 db.pragma("journal_mode = WAL");
 db.pragma("foreign_keys = ON");
 
-// Şema sürümü. Yapı değişince bu sayıyı artır, eski uygulama verisi bir kez yeniden kurulur.
-const SEMA_SURUMU = 2;
+// Şema sürümü 3: şifre ve oturum tabloları eklendi, eski test verisi sıfırlanır
+const SEMA_SURUMU = 3;
 
 if (db.pragma("user_version", { simple: true }) < SEMA_SURUMU) {
   db.exec(`
+    DROP TABLE IF EXISTS oturumlar;
     DROP TABLE IF EXISTS hareketler;
     DROP TABLE IF EXISTS gorevler;
     DROP TABLE IF EXISTS notlar;
@@ -30,6 +31,13 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS kullanicilar (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     ad TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    sifre_hash TEXT NOT NULL,
+    olusturma TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS oturumlar (
+    token TEXT PRIMARY KEY,
+    kullanici_id INTEGER NOT NULL REFERENCES kullanicilar(id) ON DELETE CASCADE,
     olusturma TEXT NOT NULL
   );
 
@@ -61,27 +69,6 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS motivasyonlar (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     metin TEXT NOT NULL
-  );
-
-  CREATE TABLE IF NOT EXISTS sinavlar (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    ad TEXT NOT NULL,
-    tarih TEXT NOT NULL
-  );
-
-  CREATE TABLE IF NOT EXISTS dersler (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    sinav_id INTEGER REFERENCES sinavlar(id) ON DELETE CASCADE,
-    ad TEXT NOT NULL,
-    grup TEXT
-  );
-
-  CREATE TABLE IF NOT EXISTS konular (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    ders_id INTEGER NOT NULL REFERENCES dersler(id) ON DELETE CASCADE,
-    ust_id INTEGER REFERENCES konular(id) ON DELETE CASCADE,
-    ad TEXT NOT NULL,
-    sira INTEGER NOT NULL DEFAULT 0
   );
 `);
 

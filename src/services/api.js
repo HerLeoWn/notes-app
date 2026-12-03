@@ -1,15 +1,11 @@
 const HAM = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:3001";
 const TABAN = HAM.replace(/\/+$/, "");
 
-if (!/^https?:\/\//.test(TABAN)) {
-  console.error(`EXPO_PUBLIC_API_URL "https://" ile başlamalı: ${TABAN}`);
-}
-
-let aktifKullaniciId = null;
+let aktifToken = null;
 let oturumSuzCb = null;
 
-export function aktifKullaniciAyarla(id) {
-  aktifKullaniciId = id;
+export function oturumAyarla(token) {
+  aktifToken = token;
 }
 
 export function oturumSuzDinle(cb) {
@@ -26,7 +22,7 @@ const durumMesaji = (durum) =>
 
 async function istek(yol, metod = "GET", govde) {
   const headers = { "Content-Type": "application/json" };
-  if (aktifKullaniciId) headers["x-kullanici-id"] = String(aktifKullaniciId);
+  if (aktifToken) headers.Authorization = `Bearer ${aktifToken}`;
 
   let res;
   try {
@@ -48,13 +44,16 @@ async function istek(yol, metod = "GET", govde) {
 }
 
 export const api = {
+  kayit: (ad, sifre) => istek("/auth/kayit", "POST", { ad, sifre }),
+  giris: (ad, sifre) => istek("/auth/giris", "POST", { ad, sifre }),
+  cikis: () => istek("/auth/cikis", "POST"),
+  ben: () => istek("/auth/ben"),
   motivasyonBugun: () => istek("/motivasyon/bugun"),
   notlar: () => istek("/notlar"),
   notGetir: (id) => istek(`/notlar/${id}`),
   notEkle: (not) => istek("/notlar", "POST", not),
   notGuncelle: (id, not) => istek(`/notlar/${id}`, "PUT", not),
   notSil: (id) => istek(`/notlar/${id}`, "DELETE"),
-  kullaniciGiris: (ad) => istek("/kullanicilar", "POST", { ad }),
   hareketler: () => istek("/hareketler?limit=15"),
   gorevler: () => istek("/gorevler"),
   gorevEkle: (baslik) => istek("/gorevler", "POST", { baslik }),

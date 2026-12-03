@@ -5,20 +5,34 @@ import Sayfa from "@/shared/components/Sayfa";
 import { useKullanici } from "@/shared/kullanici/KullaniciContext";
 
 export default function Giris() {
-  const { girisYap } = useKullanici();
+  const { girisYap, kayitOl } = useKullanici();
+  const [mod, setMod] = useState("giris"); // "giris" ya da "kayit"
   const [ad, setAd] = useState("");
+  const [sifre, setSifre] = useState("");
+  const [sifreTekrar, setSifreTekrar] = useState("");
   const [hata, setHata] = useState("");
   const [yukleniyor, setYukleniyor] = useState(false);
 
+  const kayitModu = mod === "kayit";
+
+  const modDegistir = (yeni) => {
+    setMod(yeni);
+    setHata("");
+  };
+
   const gonder = async () => {
-    const temiz = ad.trim();
-    if (!temiz) return setHata("Adını yazmalısın");
+    const temizAd = ad.trim();
+    if (!temizAd) return setHata("Adını yaz");
+    if (sifre.length < 6) return setHata("Şifre en az 6 karakter olmalı");
+    if (kayitModu && sifre !== sifreTekrar) return setHata("Şifreler eşleşmiyor");
+
     setYukleniyor(true);
     setHata("");
     try {
-      await girisYap(temiz);
+      if (kayitModu) await kayitOl(temizAd, sifre);
+      else await girisYap(temizAd, sifre);
     } catch (e) {
-      setHata(`Giriş yapılamadı: ${e.message}`);
+      setHata(e.message);
     } finally {
       setYukleniyor(false);
     }
@@ -28,27 +42,66 @@ export default function Giris() {
     <Sayfa kaydirilabilir={false}>
       <View style={styles.merkez}>
         <Text style={theme.type.logo}>NotEs</Text>
-        <Text style={[theme.type.baslik, styles.bosluk]}>Hoş geldin</Text>
+
+        <View style={styles.sekmeler}>
+          <Pressable
+            onPress={() => modDegistir("giris")}
+            style={[styles.sekme, !kayitModu && styles.sekmeAktif]}
+          >
+            <Text style={[styles.sekmeYazi, !kayitModu && styles.sekmeYaziAktif]}>Giriş yap</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => modDegistir("kayit")}
+            style={[styles.sekme, kayitModu && styles.sekmeAktif]}
+          >
+            <Text style={[styles.sekmeYazi, kayitModu && styles.sekmeYaziAktif]}>Kayıt ol</Text>
+          </Pressable>
+        </View>
+
         <Text style={[theme.type.govde, styles.altYazi]}>
-          Adını yaz. Daha önce girdiysen hesabın açılır, değilse yeni bir hesap oluşur.
+          {kayitModu
+            ? "Adını ve bir şifre belirle. Bu isim bir kez alınır."
+            : "Adın ve şifrenle giriş yap."}
         </Text>
 
         <TextInput
           value={ad}
           onChangeText={setAd}
-          onSubmitEditing={gonder}
           placeholder="Adın"
           placeholderTextColor={theme.colors.metinSolgun}
           autoCapitalize="words"
           style={styles.girdi}
         />
 
+        <TextInput
+          value={sifre}
+          onChangeText={setSifre}
+          placeholder="Şifre"
+          placeholderTextColor={theme.colors.metinSolgun}
+          secureTextEntry
+          style={styles.girdi}
+        />
+
+        {kayitModu && (
+          <TextInput
+            value={sifreTekrar}
+            onChangeText={setSifreTekrar}
+            onSubmitEditing={gonder}
+            placeholder="Şifre tekrar"
+            placeholderTextColor={theme.colors.metinSolgun}
+            secureTextEntry
+            style={styles.girdi}
+          />
+        )}
+
         <Pressable
           onPress={gonder}
           disabled={yukleniyor}
           style={({ pressed }) => [styles.buton, pressed && { transform: [{ scale: 0.98 }] }]}
         >
-          <Text style={styles.butonYazi}>{yukleniyor ? "Bekle…" : "Devam et"}</Text>
+          <Text style={styles.butonYazi}>
+            {yukleniyor ? "Bekle…" : kayitModu ? "Hesap oluştur" : "Giriş yap"}
+          </Text>
         </Pressable>
 
         {!!hata && <Text style={styles.hata}>{hata}</Text>}
@@ -58,16 +111,33 @@ export default function Giris() {
 }
 
 const styles = StyleSheet.create({
-  merkez: { flex: 1, justifyContent: "center", gap: theme.spacing.sm, maxWidth: 480, width: "100%", alignSelf: "center" },
-  bosluk: { marginTop: theme.spacing.md },
-  altYazi: { color: theme.colors.metinSolgun, marginBottom: theme.spacing.lg },
+  merkez: {
+    flex: 1,
+    justifyContent: "center",
+    gap: theme.spacing.sm,
+    maxWidth: 480,
+    width: "100%",
+    alignSelf: "center",
+  },
+  sekmeler: {
+    flexDirection: "row",
+    backgroundColor: theme.colors.ikincilYumusak,
+    borderRadius: theme.radius.buton,
+    padding: 4,
+    marginTop: theme.spacing.md,
+  },
+  sekme: { flex: 1, paddingVertical: 12, borderRadius: 16, alignItems: "center" },
+  sekmeAktif: { backgroundColor: theme.colors.vurgu },
+  sekmeYazi: { fontFamily: theme.fonts.yari, fontSize: 16, color: theme.colors.ikincil },
+  sekmeYaziAktif: { color: "#FFFFFF" },
+  altYazi: { color: theme.colors.metinSolgun, marginTop: theme.spacing.sm, marginBottom: theme.spacing.sm },
   girdi: {
     fontFamily: theme.fonts.yari,
-    fontSize: 20,
+    fontSize: 18,
     color: theme.colors.ikincil,
     backgroundColor: theme.colors.kart,
     borderRadius: theme.radius.buton,
-    paddingVertical: 16,
+    paddingVertical: 15,
     paddingHorizontal: 20,
     borderWidth: 1,
     borderColor: theme.colors.sinir,
