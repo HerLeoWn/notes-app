@@ -68,6 +68,35 @@ export async function semayiKur() {
       id SERIAL PRIMARY KEY,
       metin TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS sinavlar (
+        id SERIAL PRIMARY KEY,
+        kullanici_id INTEGER NOT NULL REFERENCES kullanicilar(id) ON DELETE CASCADE,
+        ad TEXT NOT NULL,
+        tarih TEXT,
+        olusturma TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS dersler (
+        id SERIAL PRIMARY KEY,
+        kullanici_id INTEGER NOT NULL REFERENCES kullanicilar(id) ON DELETE CASCADE,
+        sinav_id INTEGER REFERENCES sinavlar(id) ON DELETE CASCADE,
+        ad TEXT NOT NULL,
+        grup TEXT NOT NULL DEFAULT 'Serbest',
+        olusturma TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS konular (
+        id SERIAL PRIMARY KEY,
+        kullanici_id INTEGER NOT NULL REFERENCES kullanicilar(id) ON DELETE CASCADE,
+        ders_id INTEGER NOT NULL REFERENCES dersler(id) ON DELETE CASCADE,
+        ust_id INTEGER REFERENCES konular(id) ON DELETE CASCADE,
+        ad TEXT NOT NULL,
+        tamamlandi BOOLEAN NOT NULL DEFAULT FALSE,
+        olusturma TEXT NOT NULL
+      );
+
+      ALTER TABLE gorevler ADD COLUMN IF NOT EXISTS konu_id INTEGER REFERENCES konular(id) ON DELETE SET NULL;
+      ALTER TABLE notlar ADD COLUMN IF NOT EXISTS konu_id INTEGER REFERENCES konular(id) ON DELETE SET NULL;
   `);
 
   const { rows } = await sorgu("SELECT COUNT(*)::int AS n FROM motivasyonlar");

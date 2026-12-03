@@ -8,12 +8,14 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
-import { router } from "expo-router";
 import { theme } from "@/theme";
 import { api } from "@/services/api";
 import Sayfa from "@/shared/components/Sayfa";
 import { useToast } from "@/shared/toast/ToastContext";
+import { router, useLocalSearchParams } from "expo-router";
 
+
+const { konuId } = useLocalSearchParams();
 export default function YeniNot() {
   const [baslik, setBaslik] = useState("");
   const [icerik, setIcerik] = useState("");
@@ -31,7 +33,7 @@ export default function YeniNot() {
     setKaydediliyor(true);
     setHata("");
     try {
-      await api.notEkle({ baslik: baslik.trim(), icerik });
+      await api.notEkle({ baslik: baslik.trim(), icerik, konuId });
       toast("Not eklendi");
       geri();
     } catch (e) {

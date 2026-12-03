@@ -21,11 +21,12 @@ router.get("/", async (req, res) => {
 
 router.post("/", async (req, res) => {
   const baslik = String(req.body?.baslik ?? "").trim();
+  const konuId = req.body?.konuId ? Number(req.body.konuId) : null;
   if (!baslik) return res.status(400).json({ hata: "Görev boş olamaz" });
 
   const { rows } = await sorgu(
-    "INSERT INTO gorevler (kullanici_id, baslik, tarih) VALUES ($1, $2, $3) RETURNING id",
-    [req.kullaniciId, baslik, bugunTarih()]
+    "INSERT INTO gorevler (kullanici_id, baslik, tarih, konu_id) VALUES ($1, $2, $3, $4) RETURNING id",
+    [req.kullaniciId, baslik, bugunTarih(), konuId]
   );
 
   if (req.kullaniciId) {

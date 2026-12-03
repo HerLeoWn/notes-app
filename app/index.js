@@ -13,6 +13,7 @@ import GorevListesi from "@/features/ana-ekran/components/GorevListesi";
 import HareketAkisi from "@/features/ana-ekran/components/HareketAkisi";
 import IlerlemeCubugu from "@/features/ana-ekran/components/IlerlemeCubugu";
 import { selamlama } from "@/features/ana-ekran/selamlama";
+import SinavGeriSayim from "@/features/ana-ekran/components/SinavGeriSayim";
 
 export default function AnaEkran() {
   const { width } = useWindowDimensions();
@@ -26,6 +27,7 @@ export default function AnaEkran() {
   const [gorevler, setGorevler] = useState([]);
   const [hareketler, setHareketler] = useState([]);
   const [uyari, setUyari] = useState("");
+  const [sinavlar, setSinavlar] = useState([]);
 
   useEffect(() => {
     api.motivasyonBugun().then(setMotivasyon).catch(() => setMotivasyonHatasi(true));
@@ -33,11 +35,16 @@ export default function AnaEkran() {
 
   const yenile = useCallback(async () => {
     try {
-      const [n, g, h] = await Promise.all([api.notlar(), api.gorevler(), api.hareketler()]);
+      const [n, g, h, d] = await Promise.all([
+        api.notlar(),
+        api.gorevler(),
+        api.hareketler(),
+        api.dersler(),
+      ]);
       setNotlar(n);
       setGorevler(g);
       setHareketler(h);
-      setUyari("");
+      setSinavlar(d.sinavlar);
     } catch (e) {
       setUyari(e.message);
     }
@@ -101,6 +108,7 @@ export default function AnaEkran() {
       <Text style={[theme.type.baslik, styles.ustBosluk]}>Bugün ne üzerinde çalışalım?</Text>
 
       {ilerleme.toplam > 0 && <IlerlemeCubugu tamam={ilerleme.tamam} toplam={ilerleme.toplam} />}
+      <SinavGeriSayim sinavlar={sinavlar} />
 
       <View style={styles.bolum}>
         <Text style={theme.type.altBaslik}>Bugünkü görevler</Text>
