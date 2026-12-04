@@ -11,6 +11,27 @@
       "bundler": "metro",
       "output": "single"
     },
-    "plugins": ["expo-router", "expo-font"]
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-asset"
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "358b85c0-192b-4acd-bf3f-9e4a8e3a0eee"
+      }
+    },
+    "android": {
+      "package": "com.horleown.notesapp",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#FBF8F3"
+      }
+    }
   }
 }

@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   butonYazi: { fontFamily: theme.fonts.kalin, fontSize: 15, color: "#FFFFFF" },
-  bos: { fontFamily: theme.fonts.normal, fontSize: 15, color: theme.colors.metinSolgun },
+    bos: { fontFamily: theme.fonts.normal, fontSize: 15, color: theme.colors.metinSolgun },
     bosKutu: {
     marginTop: theme.spacing.md,
     backgroundColor: theme.colors.kart,
