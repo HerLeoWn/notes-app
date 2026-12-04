@@ -21,6 +21,7 @@ import SinavBildirimi, {
 import { sinavBildirimi, aciliyet } from "@/features/dersler/utils";
 import { selamlama } from "@/features/ana-ekran/selamlama";
 import TekrarListesi from "@/features/ana-ekran/components/TekrarListesi";
+import BirlikteCalisma from "@/features/ana-ekran/components/BirlikteCalisma";
 
 const oturumdaGosterilen = new Set();
 
@@ -38,6 +39,7 @@ export default function AnaEkran() {
   const [sinavlar, setSinavlar] = useState([]);
   const [uyari, setUyari] = useState("");
   const [tekrarlar, setTekrarlar] = useState([]);
+  const [calismalar, setCalismalar] = useState([]);
 
   const bildirim = useMemo(() => sinavBildirimi(sinavlar), [sinavlar]);
 
@@ -64,6 +66,16 @@ export default function AnaEkran() {
       setUyari(e.message);
     }
   }, []);
+
+  const calismaYenile = useCallback(() => {
+  api.calismalar().then(setCalismalar).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    calismaYenile();
+    const t = setInterval(calismaYenile, 20000);
+    return () => clearInterval(t);
+  }, [calismaYenile]);
 
   useFocusEffect(
     useCallback(() => {
@@ -138,6 +150,35 @@ export default function AnaEkran() {
   }
     yenile();
   };
+  const calismaBaslat = async (dakika) => {
+  try {
+    await api.calismaBaslat(dakika);
+    toast("Birlikte çalışma başladı");
+  } catch (e) {
+    toast(e.message, "hata");
+  }
+  calismaYenile();
+};
+
+  const calismaBitir = async () => {
+    try {
+      await api.calismaBitir();
+      toast("Oturum bitti");
+    } catch (e) {
+      toast(e.message, "hata");
+    }
+    calismaYenile();
+  };
+
+  const calismaKatil = async (id) => {
+    try {
+      await api.calismaKatil(id);
+      toast("Birlikte çalışmaya katıldın");
+    } catch (e) {
+      toast(e.message, "hata");
+    }
+    yenile();
+  };
 
   const hareketSil = async (id) => {
     try {
@@ -179,6 +220,13 @@ export default function AnaEkran() {
       {ilerleme.toplam > 0 && <IlerlemeCubugu tamam={ilerleme.tamam} toplam={ilerleme.toplam} />}
 
       <SinavGeriSayim sinavlar={sinavlar} />
+      <BirlikteCalisma
+        oturumlar={calismalar}
+        benimId={kullanici.id}
+        onBaslat={calismaBaslat}
+        onBitir={calismaBitir}
+        onKatil={calismaKatil}
+      />
       <View style={styles.bolum}>
         <Text style={theme.type.altBaslik}>Bugünkü tekrarlar</Text>
         <TekrarListesi tekrarlar={tekrarlar} onTamam={tekrarTamam} />

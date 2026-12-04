@@ -75,6 +75,14 @@ export async function semayiKur() {
       hedef_tarih TEXT NOT NULL,
       tamamlandi BOOLEAN NOT NULL DEFAULT FALSE
     );
+      CREATE TABLE IF NOT EXISTS calisma_oturumlari (
+      id SERIAL PRIMARY KEY,
+      kullanici_id INTEGER NOT NULL REFERENCES kullanicilar(id) ON DELETE CASCADE,
+      konu_id INTEGER REFERENCES konular(id) ON DELETE SET NULL,
+      baslangic TEXT NOT NULL,
+      bitis TEXT NOT NULL,
+      aktif BOOLEAN NOT NULL DEFAULT TRUE
+    );
     CREATE TABLE IF NOT EXISTS sinavlar (
         id SERIAL PRIMARY KEY,
         kullanici_id INTEGER NOT NULL REFERENCES kullanicilar(id) ON DELETE CASCADE,
