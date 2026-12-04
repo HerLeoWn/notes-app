@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { View, Text, TextInput, Pressable, StyleSheet, PanResponder, Platform } from "react-native";
+import { View, Text, TextInput, Pressable, StyleSheet, PanResponder, Platform, useColorScheme } from "react-native";
 import Svg, { Path } from "react-native-svg";
-import { theme } from "@/theme";
+import { theme, temayiSec } from "@/theme";
+import TuvalPomodoro from "./TuvalPomodoro";
+import { useCalismaCtx } from "@/features/calisma/CalismaContext";
 
 const KAYIT_GECIKME = 700;
 const KUTU_W = 240;
@@ -219,6 +221,9 @@ export default function Tuval({ ilk, onKaydet }) {
   const [yankiIndex, setYankiIndex] = useState(-1);
   const [yanPanel, setYanPanel] = useState(null); // { tip: "kutu"|"ok", id }
   const [yanPanelMetin, setYanPanelMetin] = useState("");
+
+  const calisma = useCalismaCtx();
+  const aktifBaslangic = calisma?.durum?.oda?.baslangic || calisma?.durum?.kisisel?.baslangic || null;
 
   // İlk yüklemede yanki geçmişini başlat
   useEffect(() => {
@@ -873,6 +878,14 @@ export default function Tuval({ ilk, onKaydet }) {
             <Text style={styles.olcekYazi}>+</Text>
           </Pressable>
         </View>
+
+        {/* POMODORO SAYACI (Kompakt / Sağ üst köşede) */}
+        <TuvalPomodoro
+          baslangic={aktifBaslangic}
+          onAc={calisma?.kisiselBaslat}
+          onKapat={calisma?.bitir}
+          konum="sag-ust"
+        />
       </View>
 
       <View style={styles.altBar}>{altBarIcerik}</View>
