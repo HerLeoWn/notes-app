@@ -7,7 +7,7 @@ export default function NotEkleButonu({ onPress }) {
       onPress={onPress}
       style={({ pressed }) => [styles.buton, pressed && styles.basili]}
     >
-      <Text style={styles.yazi}>+ Not ekle</Text>
+      <Text style={styles.yazi}>Notlarıma git →</Text>
     </Pressable>
   );
 }

@@ -6,12 +6,13 @@ import { api } from "@/services/api";
 import { useToast } from "@/shared/toast/ToastContext";
 import { onayAl } from "@/shared/onayAl";
 import Sayfa from "@/shared/components/Sayfa";
-import { sinaviKalanGun } from "@/features/dersler/utils";
+import SinavCizgisi from "@/features/dersler/components/SinavCizgisi";
+import { sinaviKalanGun, aciliyet } from "@/features/dersler/utils";
 
 export default function Dersler() {
   const toast = useToast();
   const [veri, setVeri] = useState({ sinavlar: [], dersler: [] });
-  const [sinavAd, setSinavAd] = useState("YKS 2027");
+  const [sinavAd, setSinavAd] = useState("");
   const [sinavTarih, setSinavTarih] = useState("");
   const [serbestAd, setSerbestAd] = useState("");
 
@@ -25,82 +26,108 @@ export default function Dersler() {
     }, [yenile])
   );
 
+  // Başarılıysa true döner, form temizlemesi buna göre yapılır
   const islem = async (fn, basari) => {
     try {
       await fn();
       if (basari) toast(basari);
       yenile();
+      return true;
     } catch (e) {
       toast(e.message, "hata");
+      return false;
     }
   };
 
-  const sinavEkle = () =>
-    islem(() => api.sinavEkle(sinavAd.trim(), sinavTarih.trim() || null), "Sınav eklendi");
+  const sinavEkle = async () => {
+    if (!sinavAd.trim()) return toast("Sınav adı yaz", "hata");
+    const ok = await islem(
+      () => api.sinavEkle(sinavAd.trim(), sinavTarih.trim() || null),
+      "Sınav eklendi"
+    );
+    if (ok) {
+      setSinavAd("");
+      setSinavTarih("");
+    }
+  };
+
+  const sinavSil = async (s) => {
+    if (!(await onayAl(`"${s.ad}" sınavı ve içindeki dersler silinsin mi?`))) return;
+    islem(() => api.sinavSil(s.id), "Sınav silindi");
+  };
 
   const dersSil = async (d) => {
     if (!(await onayAl(`"${d.ad}" dersi ve içindeki tüm konular silinsin mi?`))) return;
     islem(() => api.dersSil(d.id), "Ders silindi");
   };
 
-  const serbestEkle = () => {
+  const serbestEkle = async () => {
     if (!serbestAd.trim()) return;
-    islem(() => api.dersEkle(serbestAd.trim(), "Serbest", null), "Ders eklendi");
-    setSerbestAd("");
+    const ok = await islem(() => api.dersEkle(serbestAd.trim(), "Serbest", null), "Ders eklendi");
+    if (ok) setSerbestAd("");
   };
 
+  const geri = () => (router.canGoBack() ? router.back() : router.replace("/"));
   const serbestDersler = veri.dersler.filter((d) => !d.sinav_id);
 
   return (
     <Sayfa>
-      <View style={styles.ust}>
-        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}>
-          <Text style={styles.geri}>← Geri</Text>
-        </Pressable>
-      </View>
+      <Pressable onPress={geri} style={styles.geriButon}>
+        <Text style={styles.geri}>← Geri</Text>
+      </Pressable>
 
       <Text style={theme.type.baslik}>Derslerim</Text>
 
-      {veri.sinavlar.length === 0 && (
-        <View style={styles.bolum}>
-          <Text style={theme.type.altBaslik}>Hedef sınav</Text>
-          <Text style={[theme.type.govde, styles.soluk]}>
-            Sınavı ve tarihini gir. Tarihi ÖSYM takvimine göre yaz, bilmiyorsan boş bırakabilirsin.
-          </Text>
-          <TextInput
-            value={sinavAd}
-            onChangeText={setSinavAd}
-            placeholder="Sınav adı"
-            placeholderTextColor={theme.colors.metinSolgun}
-            style={styles.girdi}
-          />
-          <TextInput
-            value={sinavTarih}
-            onChangeText={setSinavTarih}
-            placeholder="Tarih: YYYY-AA-GG"
-            placeholderTextColor={theme.colors.metinSolgun}
-            style={[styles.girdi, { marginTop: theme.spacing.sm }]}
-          />
-          <Pressable onPress={sinavEkle} style={styles.buton}>
-            <Text style={styles.butonYazi}>Sınavı ekle</Text>
-          </Pressable>
-        </View>
-      )}
+      <View style={styles.bolum}>
+        <SinavCizgisi sinavlar={veri.sinavlar} />
+      </View>
+
+      <View style={styles.bolum}>
+        <Text style={theme.type.altBaslik}>Yeni sınav ekle</Text>
+        <TextInput
+          value={sinavAd}
+          onChangeText={setSinavAd}
+          placeholder="Örn. YKS 2027"
+          placeholderTextColor={theme.colors.metinSolgun}
+          style={styles.girdi}
+        />
+        <TextInput
+          value={sinavTarih}
+          onChangeText={setSinavTarih}
+          placeholder="Tarih: 2027-06-20 (bilmiyorsan boş bırak)"
+          placeholderTextColor={theme.colors.metinSolgun}
+          style={[styles.girdi, { marginTop: theme.spacing.sm }]}
+        />
+        <Pressable onPress={sinavEkle} style={styles.buton}>
+          <Text style={styles.butonYazi}>Sınavı ekle</Text>
+        </Pressable>
+      </View>
 
       {veri.sinavlar.map((s) => {
         const kalan = sinaviKalanGun(s.tarih);
+        const a = aciliyet(kalan);
         const dersler = veri.dersler.filter((d) => d.sinav_id === s.id);
+
+        const kalanYazi =
+          kalan === null
+            ? "Tarih girilmedi"
+            : kalan < 0
+            ? "Sınav tarihi geçti"
+            : kalan === 0
+            ? "Bugün"
+            : `${kalan} gün kaldı`;
 
         return (
           <View key={s.id} style={styles.bolum}>
-            <Text style={theme.type.altBaslik}>{s.ad}</Text>
-            <Text style={[theme.type.govde, styles.soluk]}>
-              {kalan === null
-                ? "Tarih girilmedi"
-                : kalan >= 0
-                ? `${kalan} gün kaldı`
-                : "Sınav tarihi geçti"}
-            </Text>
+            <View style={styles.sinavBaslik}>
+              <View style={{ flex: 1 }}>
+                <Text style={theme.type.altBaslik}>{s.ad}</Text>
+                <Text style={[styles.soluk, a === "acil" && styles.acilYazi]}>{kalanYazi}</Text>
+              </View>
+              <Pressable onPress={() => sinavSil(s)} hitSlop={10}>
+                <Text style={styles.sil}>Sil</Text>
+              </Pressable>
+            </View>
 
             <View style={styles.satirButonlar}>
               {["TYT", "AYT"].map((grup) => (
@@ -121,7 +148,12 @@ export default function Dersler() {
                 <View key={grup} style={{ marginTop: theme.spacing.md }}>
                   <Text style={theme.type.etiket}>{grup}</Text>
                   {liste.map((d) => (
-                    <DersKarti key={d.id} ders={d} onAc={() => router.push(`/dersler/${d.id}`)} onSil={() => dersSil(d)} />
+                    <DersKarti
+                      key={d.id}
+                      ders={d}
+                      onAc={() => router.push(`/dersler/${d.id}`)}
+                      onSil={() => dersSil(d)}
+                    />
                   ))}
                 </View>
               );
@@ -133,7 +165,12 @@ export default function Dersler() {
       <View style={styles.bolum}>
         <Text style={theme.type.altBaslik}>Serbest dersler</Text>
         {serbestDersler.map((d) => (
-          <DersKarti key={d.id} ders={d} onAc={() => router.push(`/dersler/${d.id}`)} onSil={() => dersSil(d)} />
+          <DersKarti
+            key={d.id}
+            ders={d}
+            onAc={() => router.push(`/dersler/${d.id}`)}
+            onSil={() => dersSil(d)}
+          />
         ))}
         <View style={styles.satir}>
           <TextInput
@@ -142,7 +179,7 @@ export default function Dersler() {
             onSubmitEditing={serbestEkle}
             placeholder="Yeni ders adı"
             placeholderTextColor={theme.colors.metinSolgun}
-            style={[styles.girdi, { flex: 1 }]}
+            style={[styles.girdi, { flex: 1, marginTop: 0 }]}
           />
           <Pressable onPress={serbestEkle} style={styles.buton}>
             <Text style={styles.butonYazi}>Ekle</Text>
@@ -170,10 +207,12 @@ function DersKarti({ ders, onAc, onSil }) {
 }
 
 const styles = StyleSheet.create({
-  ust: { flexDirection: "row", marginBottom: theme.spacing.md },
+  geriButon: { alignSelf: "flex-start", marginBottom: theme.spacing.md },
   geri: { fontFamily: theme.fonts.yari, fontSize: 16, color: theme.colors.metinSolgun },
   bolum: { marginTop: theme.spacing.xl },
-  soluk: { color: theme.colors.metinSolgun, marginTop: 4, marginBottom: theme.spacing.sm },
+  soluk: { fontFamily: theme.fonts.normal, fontSize: 15, color: theme.colors.metinSolgun, marginTop: 2 },
+  acilYazi: { color: theme.colors.vurgu, fontFamily: theme.fonts.yari },
+  sinavBaslik: { flexDirection: "row", alignItems: "center", gap: theme.spacing.sm },
   girdi: {
     fontFamily: theme.fonts.normal,
     fontSize: 16,
@@ -217,5 +256,5 @@ const styles = StyleSheet.create({
   },
   dersAd: { fontFamily: theme.fonts.yari, fontSize: 16, color: theme.colors.ikincil },
   dersAlt: { fontFamily: theme.fonts.normal, fontSize: 13, color: theme.colors.metinSolgun, marginTop: 2 },
-  sil: { fontSize: 22, color: theme.colors.metinSolgun, paddingHorizontal: 4 },
+  sil: { fontFamily: theme.fonts.yari, fontSize: 14, color: "#D9423A", paddingHorizontal: 4 },
 });

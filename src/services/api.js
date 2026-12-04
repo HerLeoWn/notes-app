@@ -69,4 +69,8 @@ export const api = {
   konuEkle: (dersId, ustId, ad) => istek("/dersler/konu", "POST", { dersId, ustId, ad }),
   konuGuncelle: (id, alanlar) => istek(`/dersler/konu/${id}`, "PATCH", alanlar),
   konuSil: (id) => istek(`/dersler/konu/${id}`, "DELETE"),
+  sinavEkle: (ad, tarih) => istek("/dersler/sinav", "POST", { ad, tarih }),
+  sinavSil: (id) => istek(`/dersler/sinav/${id}`, "DELETE"),
+  hareketSil: (id) => istek(`/hareketler/${id}`, "DELETE"),
+  hareketleriTemizle: () => istek("/hareketler", "DELETE"),
 };

@@ -63,6 +63,16 @@ router.put("/sinav/:id", async (req, res) => {
   res.json({ ok: true });
 });
 
+// Sınavı ve bağlı dersleri, konuları siler (ON DELETE CASCADE)
+router.delete("/sinav/:id", async (req, res) => {
+  await sorgu("DELETE FROM sinavlar WHERE id = $1 AND kullanici_id = $2", [
+    req.params.id,
+    req.kullaniciId,
+  ]);
+  res.status(204).end();
+});
+
+
 // TYT ya da AYT'nin hazır ders listesini ekler, zaten olanları tekrar eklemez
 router.post("/hazir", async (req, res) => {
   const sinavId = Number(req.body?.sinavId);

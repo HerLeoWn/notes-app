@@ -12,8 +12,17 @@ import NotEkleButonu from "@/features/ana-ekran/components/NotEkleButonu";
 import GorevListesi from "@/features/ana-ekran/components/GorevListesi";
 import HareketAkisi from "@/features/ana-ekran/components/HareketAkisi";
 import IlerlemeCubugu from "@/features/ana-ekran/components/IlerlemeCubugu";
-import { selamlama } from "@/features/ana-ekran/selamlama";
 import SinavGeriSayim from "@/features/ana-ekran/components/SinavGeriSayim";
+import SinavBildirimi, {
+  bildirimKey,
+  bildirimKapali,
+  bildirimMetni,
+} from "@/features/ana-ekran/components/SinavBildirimi";
+import { sinavBildirimi, aciliyet } from "@/features/dersler/utils";
+import { selamlama } from "@/features/ana-ekran/selamlama";
+
+// Aynı uygulama açılışında bir bildirim bir kez toast olarak çıkar
+const oturumdaGosterilen = new Set();
 
 export default function AnaEkran() {
   const { width } = useWindowDimensions();
@@ -26,8 +35,10 @@ export default function AnaEkran() {
   const [notlar, setNotlar] = useState([]);
   const [gorevler, setGorevler] = useState([]);
   const [hareketler, setHareketler] = useState([]);
-  const [uyari, setUyari] = useState("");
   const [sinavlar, setSinavlar] = useState([]);
+  const [uyari, setUyari] = useState("");
+
+  const bildirim = useMemo(() => sinavBildirimi(sinavlar), [sinavlar]);
 
   useEffect(() => {
     api.motivasyonBugun().then(setMotivasyon).catch(() => setMotivasyonHatasi(true));
@@ -45,6 +56,7 @@ export default function AnaEkran() {
       setGorevler(g);
       setHareketler(h);
       setSinavlar(d.sinavlar);
+      setUyari("");
     } catch (e) {
       setUyari(e.message);
     }
@@ -55,6 +67,18 @@ export default function AnaEkran() {
       yenile();
     }, [yenile])
   );
+
+  // Açılışta, kapatılmamış bir sınav bildirimi toast olarak da çıkar
+  useEffect(() => {
+    if (!bildirim) return;
+    const anahtar = bildirimKey(bildirim);
+    if (oturumdaGosterilen.has(anahtar)) return;
+    bildirimKapali(bildirim).then((kapali) => {
+      if (kapali) return;
+      oturumdaGosterilen.add(anahtar);
+      toast(bildirimMetni(bildirim), aciliyet(bildirim.kalan) === "acil" ? "uyari" : "basari");
+    });
+  }, [bildirim, toast]);
 
   const ilerleme = useMemo(
     () => ({ toplam: gorevler.length, tamam: gorevler.filter((g) => g.tamamlandi).length }),
@@ -92,6 +116,26 @@ export default function AnaEkran() {
     yenile();
   };
 
+  const hareketSil = async (id) => {
+    try {
+      await api.hareketSil(id);
+    } catch (e) {
+      toast(e.message, "hata");
+    }
+    yenile();
+  };
+
+  const hareketleriTemizle = async () => {
+    if (!(await onayAl("Tüm son hareketler silinsin mi?"))) return;
+    try {
+      await api.hareketleriTemizle();
+      toast("Hareketler temizlendi");
+    } catch (e) {
+      toast(e.message, "hata");
+    }
+    yenile();
+  };
+
   if (!kullanici) return null;
 
   const solKolon = (
@@ -107,7 +151,10 @@ export default function AnaEkran() {
 
       <Text style={[theme.type.baslik, styles.ustBosluk]}>Bugün ne üzerinde çalışalım?</Text>
 
+      <SinavBildirimi bildirim={bildirim} />
+
       {ilerleme.toplam > 0 && <IlerlemeCubugu tamam={ilerleme.tamam} toplam={ilerleme.toplam} />}
+
       <SinavGeriSayim sinavlar={sinavlar} />
 
       <View style={styles.bolum}>
@@ -120,7 +167,7 @@ export default function AnaEkran() {
         />
       </View>
 
-      <NotEkleButonu onPress={() => router.push("/not/yeni")} />
+      <NotEkleButonu onPress={() => router.push("/notlar")} />
 
       <MotivasyonKarti metin={motivasyon?.metin} hata={motivasyonHatasi} />
     </View>
@@ -129,12 +176,12 @@ export default function AnaEkran() {
   const sagKolon = (
     <View style={genis ? styles.sagKolon : null}>
       <View style={styles.bolum}>
-        <Text style={theme.type.altBaslik}>Notlarım</Text>
+        <Text style={theme.type.altBaslik}>Son notlar</Text>
         {notlar.length === 0 ? (
-          <Text style={styles.bos}>Henüz not yok. İlk notunu ekleyerek başla.</Text>
+          <Text style={styles.bos}>Henüz not yok. Notlarım sayfasından başla.</Text>
         ) : (
           <View style={styles.izgara}>
-            {notlar.map((n) => (
+            {notlar.slice(0, 4).map((n) => (
               <Pressable
                 key={n.id}
                 onPress={() => router.push(`/not/${n.id}`)}
@@ -158,7 +205,11 @@ export default function AnaEkran() {
 
       <View style={styles.bolum}>
         <Text style={theme.type.altBaslik}>Son hareketler</Text>
-        <HareketAkisi hareketler={hareketler} />
+        <HareketAkisi
+          hareketler={hareketler}
+          onSil={hareketSil}
+          onTumunuTemizle={hareketleriTemizle}
+        />
       </View>
     </View>
   );
