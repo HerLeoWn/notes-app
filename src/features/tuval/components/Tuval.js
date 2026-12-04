@@ -7,6 +7,7 @@ import {
   StyleSheet,
   ScrollView,
   PanResponder,
+  Platform,
 } from "react-native";
 import Svg, { Line, Polygon } from "react-native-svg";
 import { theme } from "@/theme";
@@ -16,6 +17,7 @@ const KUTU_W = 170;
 const KUTU_H = 64;
 const CANVAS_W = 1600;
 const CANVAS_H = 1000;
+const yerelSurucu = Platform.OS !== "web";
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 const sinirla = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -97,12 +99,11 @@ function Kutu({ kutu, secili, baglantiBekliyor, onSecim, onHareket, onBitti }) {
   );
 }
 
-export default function Tuval({ ilk, onKaydet }) {
+export default function Tuval({ ilk, onKaydet, durumYuksekligi = 0 }) {
   const [kutular, setKutular] = useState(ilk?.kutular ?? []);
   const [oklar, setOklar] = useState(ilk?.oklar ?? []);
-  const [secim, setSecim] = useState(null); // { tip: "kutu" | "ok", id }
+  const [secim, setSecim] = useState(null);
   const [baglantiKaynak, setBaglantiKaynak] = useState(null);
-  const [ipucu, setIpucu] = useState("");
   const [kaydetDurum, setKaydetDurum] = useState("hazir");
 
   const hazir = useRef(false);
@@ -110,7 +111,6 @@ export default function Tuval({ ilk, onKaydet }) {
   const alanCb = useRef(null);
   const alanBaslangic = useRef({ x: 0, y: 0 });
 
-  // Elle ve otomatik kaydetme aynı fonksiyonu kullanır
   const kaydetElle = async () => {
     setKaydetDurum("kaydediliyor");
     try {
@@ -122,7 +122,6 @@ export default function Tuval({ ilk, onKaydet }) {
   };
   kaydetRef.current = kaydetElle;
 
-  // Değişiklikten KAYIT_GECIKME ms sonra otomatik kaydet. İlk yüklemede kaydetmez.
   useEffect(() => {
     if (!hazir.current) {
       hazir.current = true;
@@ -135,11 +134,9 @@ export default function Tuval({ ilk, onKaydet }) {
     return () => clearTimeout(zamanlayici);
   }, [kutular, oklar]);
 
-  // Tuval boş alanına dokunma. Yalnızca tuvalin kendisi yanıt verdiğinde çalışır.
   const alanaTikla = (x, y) => {
     if (baglantiKaynak) {
       setBaglantiKaynak(null);
-      setIpucu("");
       return;
     }
     if (secim) {
@@ -164,7 +161,6 @@ export default function Tuval({ ilk, onKaydet }) {
   const alanPan = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
-      // Kaydırma başlarsa tuval yanıtı bırakır, ScrollView devralır
       onPanResponderTerminationRequest: () => true,
       onPanResponderGrant: (e) => {
         alanBaslangic.current = {
@@ -190,21 +186,19 @@ export default function Tuval({ ilk, onKaydet }) {
         setOklar((o) => [...o, { id: uid(), from: baglantiKaynak, to: id, soru: "" }]);
       }
       setBaglantiKaynak(null);
-      setIpucu("");
       setSecim({ tip: "kutu", id });
       return;
     }
     if (baglantiKaynak === id) {
       setBaglantiKaynak(null);
-      setIpucu("");
       return;
     }
     setSecim({ tip: "kutu", id });
   };
 
   const okBaglaBaslat = () => {
+    if (!secilenKutu) return;
     setBaglantiKaynak(secilenKutu.id);
-    setIpucu("Bağlamak istediğin kutuya dokun. Vazgeçmek için boş alana dokun.");
   };
 
   const kutuHareket = (id, x, y) =>
@@ -237,6 +231,49 @@ export default function Tuval({ ilk, onKaydet }) {
     setSecim(null);
   };
 
+  // Alt barda gösterilecek içerik. Seçim yoksa ipucu, ok bağlama sırasında yönlendirme.
+  const altBarIcerik = () => {
+    if (baglantiKaynak) {
+      return <Text style={styles.ipucu}>Bağlamak istediğin kutuya dokun</Text>;
+    }
+    if (secilenKutu) {
+      return (
+        <View style={styles.barSatir}>
+          <TextInput
+            value={secilenKutu.metin}
+            onChangeText={(m) => metinDegistir(secilenKutu.id, m)}
+            placeholder="Kutunun metni"
+            placeholderTextColor={theme.colors.metinSolgun}
+            style={styles.barGirdi}
+          />
+          <Pressable onPress={okBaglaBaslat} style={styles.barButon}>
+            <Text style={styles.barButonYazi}>Ok bağla</Text>
+          </Pressable>
+          <Pressable onPress={() => kutuSil(secilenKutu.id)} hitSlop={8}>
+            <Text style={styles.barSil}>Sil</Text>
+          </Pressable>
+        </View>
+      );
+    }
+    if (secilenOk) {
+      return (
+        <View style={styles.barSatir}>
+          <TextInput
+            value={secilenOk.soru}
+            onChangeText={(s) => soruDegistir(secilenOk.id, s)}
+            placeholder="Okun üstündeki soru"
+            placeholderTextColor={theme.colors.metinSolgun}
+            style={styles.barGirdi}
+          />
+          <Pressable onPress={() => okSil(secilenOk.id)} hitSlop={8}>
+            <Text style={styles.barSil}>Sil</Text>
+          </Pressable>
+        </View>
+      );
+    }
+    return <Text style={styles.ipucu}>Yeni kutu için boş alana dokun</Text>;
+  };
+
   return (
     <View style={styles.kok}>
       <View style={styles.kaydetCubugu}>
@@ -256,144 +293,113 @@ export default function Tuval({ ilk, onKaydet }) {
         </Pressable>
       </View>
 
-      {!!ipucu && <Text style={styles.ipucuYazi}>{ipucu}</Text>}
+      <View style={styles.tuvalKapsayici}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.yatay}>
+          <ScrollView showsVerticalScrollIndicator={false}>
+            <View
+              {...alanPan.panHandlers}
+              style={{
+                width: CANVAS_W,
+                height: CANVAS_H,
+                backgroundColor: theme.colors.tuvalZemin,
+              }}
+            >
+              <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+                <Svg width={CANVAS_W} height={CANVAS_H}>
+                  {oklar.map((ok) => {
+                    const a = harita[ok.from];
+                    const b = harita[ok.to];
+                    if (!a || !b) return null;
+                    const g = okNoktalari(a, b);
+                    const renk = secim?.id === ok.id ? theme.colors.vurgu : "#9CA3AF";
+                    return (
+                      <Svg key={ok.id}>
+                        <Line x1={g.x1} y1={g.y1} x2={g.x2} y2={g.y2} stroke={renk} strokeWidth={2} />
+                        <Polygon points={g.ucgen} fill={renk} />
+                      </Svg>
+                    );
+                  })}
+                </Svg>
+              </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.yatay}>
-        <ScrollView showsVerticalScrollIndicator={false}>
-          <View
-            {...alanPan.panHandlers}
-            style={{
-              width: CANVAS_W,
-              height: CANVAS_H,
-              backgroundColor: theme.colors.tuvalZemin,
-            }}
-          >
-            <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-              <Svg width={CANVAS_W} height={CANVAS_H}>
-                {oklar.map((ok) => {
-                  const a = harita[ok.from];
-                  const b = harita[ok.to];
-                  if (!a || !b) return null;
-                  const g = okNoktalari(a, b);
-                  const renk = secim?.id === ok.id ? theme.colors.vurgu : "#9CA3AF";
-                  return (
-                    <Svg key={ok.id}>
-                      <Line x1={g.x1} y1={g.y1} x2={g.x2} y2={g.y2} stroke={renk} strokeWidth={2} />
-                      <Polygon points={g.ucgen} fill={renk} />
-                    </Svg>
-                  );
-                })}
-              </Svg>
-            </View>
-
-            {oklar.map((ok) => {
-              const a = harita[ok.from];
-              const b = harita[ok.to];
-              if (!a || !b) return null;
-              const g = okNoktalari(a, b);
-              const orta = { x: (g.x1 + g.x2) / 2, y: (g.y1 + g.y2) / 2 };
-              return (
-                <Pressable
-                  key={ok.id}
-                  onPress={() => setSecim({ tip: "ok", id: ok.id })}
-                  style={[styles.okEtiket, { left: orta.x - 80, top: orta.y - 34 }]}
-                >
-                  <Text
-                    style={[
-                      styles.okEtiketYazi,
-                      !ok.soru && styles.soluk,
-                      secim?.id === ok.id && styles.okEtiketSecili,
-                    ]}
-                    numberOfLines={1}
+              {oklar.map((ok) => {
+                const a = harita[ok.from];
+                const b = harita[ok.to];
+                if (!a || !b) return null;
+                const g = okNoktalari(a, b);
+                const orta = { x: (g.x1 + g.x2) / 2, y: (g.y1 + g.y2) / 2 };
+                return (
+                  <Pressable
+                    key={ok.id}
+                    onPress={() => setSecim({ tip: "ok", id: ok.id })}
+                    style={[styles.okEtiket, { left: orta.x - 80, top: orta.y - 34 }]}
                   >
-                    {ok.soru || "soru ekle"}
-                  </Text>
-                </Pressable>
-              );
-            })}
+                    <Text
+                      style={[
+                        styles.okEtiketYazi,
+                        !ok.soru && styles.soluk,
+                        secim?.id === ok.id && styles.okEtiketSecili,
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {ok.soru || "soru ekle"}
+                    </Text>
+                  </Pressable>
+                );
+              })}
 
-            {kutular.map((k) => (
-              <Kutu
-                key={k.id}
-                kutu={k}
-                secili={secim?.tip === "kutu" && secim.id === k.id}
-                baglantiBekliyor={baglantiKaynak === k.id}
-                onSecim={kutuSecimi}
-                onHareket={kutuHareket}
-                onBitti={() => {}}
-              />
-            ))}
-          </View>
+              {kutular.map((k) => (
+                <Kutu
+                  key={k.id}
+                  kutu={k}
+                  secili={secim?.tip === "kutu" && secim.id === k.id}
+                  baglantiBekliyor={baglantiKaynak === k.id}
+                  onSecim={kutuSecimi}
+                  onHareket={kutuHareket}
+                  onBitti={() => {}}
+                />
+              ))}
+            </View>
+          </ScrollView>
         </ScrollView>
-      </ScrollView>
+      </View>
 
-      {secilenKutu && (
-        <View style={styles.panel}>
-          <TextInput
-            value={secilenKutu.metin}
-            onChangeText={(m) => metinDegistir(secilenKutu.id, m)}
-            placeholder="Kutunun metni"
-            placeholderTextColor={theme.colors.metinSolgun}
-            style={styles.girdi}
-          />
-          <View style={styles.panelButonlar}>
-            <Btn label="Ok bağla" onPress={okBaglaBaslat} />
-            <Btn label="Kutuyu sil" tehlike onPress={() => kutuSil(secilenKutu.id)} />
-          </View>
-        </View>
-      )}
-
-      {secilenOk && (
-        <View style={styles.panel}>
-          <TextInput
-            value={secilenOk.soru}
-            onChangeText={(s) => soruDegistir(secilenOk.id, s)}
-            placeholder="Okun üstündeki soru"
-            placeholderTextColor={theme.colors.metinSolgun}
-            style={styles.girdi}
-          />
-          <View style={styles.panelButonlar}>
-            <Btn label="Oku sil" tehlike onPress={() => okSil(secilenOk.id)} />
-          </View>
-        </View>
-      )}
+      <View style={styles.altBar}>{altBarIcerik()}</View>
     </View>
   );
 }
 
-function Btn({ label, onPress, tehlike }) {
-  return (
-    <Pressable onPress={onPress} style={[styles.btn, tehlike && styles.btnTehlike]}>
-      <Text style={[styles.btnYazi, tehlike && styles.btnYaziTehlike]}>{label}</Text>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
-  kok: { flex: 1, backgroundColor: theme.colors.tuvalZemin },
+  kok: { flex: 1, backgroundColor: theme.colors.zemin },
+
   kaydetCubugu: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    paddingVertical: theme.spacing.xs,
     marginBottom: theme.spacing.sm,
   },
   kaydetDurum: { fontFamily: theme.fonts.normal, fontSize: 13, color: theme.colors.metinSolgun },
   kaydetHata: { color: "#D9423A" },
   kaydetButon: {
     backgroundColor: theme.colors.vurgu,
-    borderRadius: theme.radius.buton,
-    paddingVertical: 9,
-    paddingHorizontal: 18,
+    borderRadius: 999,
+    paddingVertical: 8,
+    paddingHorizontal: 20,
   },
   kaydetPasif: { opacity: 0.5 },
   kaydetYazi: { fontFamily: theme.fonts.kalin, fontSize: 14, color: "#FFFFFF" },
-  ipucuYazi: {
-    fontFamily: theme.fonts.yari,
-    fontSize: 14,
-    color: theme.colors.vurgu,
-    paddingVertical: theme.spacing.sm,
+
+  tuvalKapsayici: {
+    flex: 1,
+    backgroundColor: theme.colors.tuvalZemin,
+    borderRadius: theme.radius.kart,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: theme.colors.tuvalIzgara,
   },
   yatay: { flex: 1 },
+
   kutu: {
     position: "absolute",
     width: KUTU_W,
@@ -406,7 +412,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     shadowColor: theme.colors.ikincil,
-    shadowOpacity: 0.14,
+    shadowOpacity: 0.12,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
     elevation: 2,
@@ -420,6 +426,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   soluk: { color: theme.colors.metinSolgun, fontFamily: theme.fonts.normal },
+
   okEtiket: { position: "absolute", width: 160, alignItems: "center" },
   okEtiketYazi: {
     fontFamily: theme.fonts.yari,
@@ -432,32 +439,44 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   okEtiketSecili: { color: theme.colors.vurgu },
-  panel: {
+
+  altBar: {
+    marginTop: theme.spacing.md,
+    minHeight: 56,
     backgroundColor: theme.colors.kart,
-    borderTopWidth: 1,
-    borderColor: theme.colors.sinir,
-    padding: theme.spacing.md,
-    gap: theme.spacing.sm,
-  },
-  girdi: {
-    fontFamily: theme.fonts.normal,
-    fontSize: 16,
-    color: theme.colors.ikincil,
-    backgroundColor: theme.colors.zemin,
-    borderRadius: theme.radius.buton,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
+    borderRadius: 999,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
+    justifyContent: "center",
+    shadowColor: theme.colors.ikincil,
+    shadowOpacity: 0.1,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 4,
     borderWidth: 1,
     borderColor: theme.colors.sinir,
   },
-  panelButonlar: { flexDirection: "row", gap: theme.spacing.sm },
-  btn: {
-    backgroundColor: theme.colors.ikincilYumusak,
-    borderRadius: theme.radius.buton,
-    paddingVertical: 10,
-    paddingHorizontal: 16,
+  barSatir: { flexDirection: "row", alignItems: "center", gap: theme.spacing.sm },
+  barGirdi: {
+    flex: 1,
+    fontFamily: theme.fonts.normal,
+    fontSize: 15,
+    color: theme.colors.ikincil,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
   },
-  btnYazi: { fontFamily: theme.fonts.yari, fontSize: 14, color: theme.colors.ikincil },
-  btnTehlike: { backgroundColor: "#FDE7E5" },
-  btnYaziTehlike: { color: "#D9423A" },
+  barButon: {
+    backgroundColor: theme.colors.ikincilYumusak,
+    borderRadius: 999,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+  },
+  barButonYazi: { fontFamily: theme.fonts.yari, fontSize: 13, color: theme.colors.ikincil },
+  barSil: { fontFamily: theme.fonts.yari, fontSize: 14, color: "#D9423A", paddingHorizontal: 6 },
+  ipucu: {
+    fontFamily: theme.fonts.normal,
+    fontSize: 14,
+    color: theme.colors.metinSolgun,
+    textAlign: "center",
+  },
 });
