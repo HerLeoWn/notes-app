@@ -15,10 +15,10 @@ import { useKullanici } from "@/shared/kullanici/KullaniciContext";
 import { useColorScheme } from "react-native";
 
 const SEKMELER = [
-  { yol: "/", ad: "Bugün", ikon: "📅" },
-  { yol: "/notlar", ad: "Notlar", ikon: "📝" },
-  { yol: "/dersler", ad: "Dersler", ikon: "📚" },
-  { yol: "/aktivite", ad: "Aktivite", ikon: "📊" },
+  { yol: "/", ad: "Bugün" },
+  { yol: "/notlar", ad: "Notlar" },
+  { yol: "/dersler", ad: "Dersler" },
+  { yol: "/aktivite", ad: "Aktivite" },
 ];
 
 // Sadece giriş sayfasında menü gizlenir
@@ -113,29 +113,25 @@ export default function UstMenu() {
                     ]}
                     hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
                   >
-                    <View style={styles.sekmeIcerik}>
-                      <Text style={styles.sekmeIkon}>{s.ikon}</Text>
-                      <Text style={[styles.sekmeYazi, aktif(s) && styles.sekmeYaziAktif]}>
-                        {s.ad}
-                      </Text>
-                    </View>
+                    <Text style={[styles.sekmeYazi, aktif(s) && styles.sekmeYaziAktif]}>
+                      {s.ad}
+                    </Text>
                   </Pressable>
                 ))}
               </View>
             </View>
 
-            {/* Yuvarlak çıkış butonu */}
+            {/* Çıkış butonu — ikon olmadan, temiz metin tabanlı pill */}
             <Pressable
               onPress={cikis}
               style={({ pressed, hovered }) => [
                 styles.cikisBtn,
                 { borderColor: colors.sinir },
                 hovered && { backgroundColor: colors.vurguCoralYumusak, borderColor: colors.vurgu },
-                pressed && { transform: [{ scale: 0.96 }] },
+                pressed && styles.sekmeBasili,
               ]}
               hitSlop={{ top: 6, bottom: 6, left: 8, right: 8 }}
             >
-              <Text style={styles.cikisIkon}>🚪</Text>
               <Text style={styles.cikisYazi}>Çıkış</Text>
             </Pressable>
           </>
@@ -184,17 +180,14 @@ export default function UstMenu() {
                 ]}
                 hitSlop={{ top: 4, bottom: 4, left: 8, right: 8 }}
               >
-                <View style={styles.panelSatirIcerik}>
-                  <Text style={styles.panelIkon}>{s.ikon}</Text>
-                  <Text
-                    style={[
-                      styles.panelYazi,
-                      aktif(s) && styles.panelYaziAktif,
-                    ]}
-                  >
-                    {s.ad}
-                  </Text>
-                </View>
+                <Text
+                  style={[
+                    styles.panelYazi,
+                    aktif(s) && styles.panelYaziAktif,
+                  ]}
+                >
+                  {s.ad}
+                </Text>
               </Pressable>
             ))}
             <View style={[styles.ayirac, { backgroundColor: colors.sinir }]} />
@@ -203,10 +196,7 @@ export default function UstMenu() {
               style={({ pressed }) => [styles.panelSatir, pressed && styles.panelBasili]}
               hitSlop={{ top: 4, bottom: 4, left: 8, right: 8 }}
             >
-              <View style={styles.panelSatirIcerik}>
-                <Text style={styles.panelIkon}>🚪</Text>
-                <Text style={[styles.panelYazi, { color: colors.vurguCoral }]}>Çıkış yap</Text>
-              </View>
+              <Text style={[styles.panelYazi, { color: colors.vurguCoral }]}>Çıkış yap</Text>
             </Pressable>
           </Animated.View>
         </>
@@ -222,7 +212,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: theme.spacing.lg,
     paddingBottom: theme.spacing.md,
-    borderBottomWidth: 1,
     zIndex: 10,
     ...theme.shadows.kucuk,
   },
@@ -247,7 +236,6 @@ const styles = StyleSheet.create({
   sekme: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
     paddingVertical: 8,
     paddingHorizontal: 14,
     borderRadius: 999,
@@ -256,28 +244,18 @@ const styles = StyleSheet.create({
   sekmeBasili: {
     transform: [{ scale: 0.96 }],
   },
-  sekmeIcerik: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  sekmeIkon: { fontSize: 14 },
   sekmeYazi: { fontFamily: theme.fonts.yari, fontSize: 13, color: theme.colors.ikincilYumusak },
   sekmeYaziAktif: { fontFamily: theme.fonts.kalin, fontSize: 13, color: theme.colors.ikincil },
-  // Sağ — yuvarlak çıkış butonu
+  // Sağ — çıkış butonu (metin tabanlı pill)
   cikisBtn: {
-    width: 58,
-    height: 58,
+    paddingHorizontal: 18,
+    paddingVertical: 12,
     borderRadius: 999,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 1,
     backgroundColor: theme.colors.kart,
     borderWidth: 1,
     ...theme.shadows.kucuk,
   },
-  cikisIkon: { fontSize: 15 },
-  cikisYazi: { fontFamily: theme.fonts.yari, fontSize: 10, color: theme.colors.ikincilYumusak },
+  cikisYazi: { fontFamily: theme.fonts.yari, fontSize: 13, color: theme.colors.ikincilYumusak },
   acBtn: {
     width: 48,
     height: 48,
@@ -311,12 +289,6 @@ const styles = StyleSheet.create({
   panelAktif: {
     backgroundColor: theme.colors.vurguYumusak,
   },
-  panelSatirIcerik: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: theme.spacing.md,
-  },
-  panelIkon: { fontSize: 20 },
   panelYazi: { fontFamily: theme.fonts.yari, fontSize: 16, color: theme.colors.ikincil },
   panelYaziAktif: { color: theme.colors.vurgu, fontFamily: theme.fonts.kalin },
   ayirac: {

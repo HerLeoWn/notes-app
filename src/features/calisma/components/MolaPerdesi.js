@@ -40,8 +40,8 @@ export default function MolaPerdesi({ kalan, onKapat, faz = "mola" }) {
           { transform: [{ scale: yuksel }] },
         ]}
       >
-        <View style={styles.ikonKapsayici}>
-          <Text style={styles.ikon}>{isMola ? "☕" : "🎯"}</Text>
+        <View style={[styles.ikonKapsayici, { backgroundColor: fazRenkYumusak }]}>
+          <View style={[styles.nokta, { backgroundColor: fazRenk }]} />
         </View>
         <Text style={[styles.etiket, { color: fazRenk }]}>{isMola ? "Mola Zamanı" : "Odaklanma Zamanı"}</Text>
         <Text style={[styles.sayac, { color: colors.ikincil }]}>{sureYazi(kalan)}</Text>
@@ -79,11 +79,7 @@ const styles = StyleSheet.create({
     padding: theme.spacing.xl,
     alignItems: "center",
     gap: theme.spacing.sm,
-    shadowColor: "#1E1D1B",
-    shadowOpacity: 0.15,
-    shadowRadius: 28,
-    shadowOffset: { width: 0, height: 12 },
-    elevation: 12,
+    ...theme.shadows.buyuk,
   },
   ikonKapsayici: {
     width: 88,
@@ -92,7 +88,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  ikon: { fontSize: 40 },
+  nokta: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+  },
   etiket: {
     fontFamily: theme.fonts.yari,
     fontSize: 14,

@@ -274,7 +274,7 @@ export default function Aktivite() {
 
       {/* Son hareketler */}
       <View style={styles.bolum}>
-        <Text style={theme.type.altBaslik}>Son hareketler</Text>
+        <Text style={theme.type.etiket}>Son hareketler</Text>
         <HareketAkisi
           hareketler={hareketler}
           onSil={hareketSil}
@@ -298,9 +298,11 @@ const styles = StyleSheet.create({
   },
   bos: { fontFamily: theme.fonts.normal, fontSize: 15, color: theme.colors.metinSolgun },
   kimlik: {
-    backgroundColor: theme.colors.ikincilYumusak,
+    backgroundColor: theme.colors.kart,
     borderRadius: theme.radius.buton,
     padding: theme.spacing.md,
+    borderWidth: 1,
+    borderColor: theme.colors.sinir,
   },
   kimlikEtiket: { fontFamily: theme.fonts.normal, fontSize: 12, color: theme.colors.metinSolgun },
   kimlikYazi: { fontFamily: theme.fonts.kalin, fontSize: 18, color: theme.colors.ikincil, marginTop: 2 },

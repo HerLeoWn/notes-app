@@ -167,7 +167,7 @@ export default function TuvalPomodoro({ baslangic, onAc, onKapat, konum = "sag-u
         <View style={styles.modalArkaPlan}>
           <Animated.View style={styles.modalKart}>
             <View style={styles.modalIkonKapsayici}>
-              <Text style={styles.modalIkon}>☕</Text>
+              <View style={[styles.modalNokta, { backgroundColor: colors.pomodoroMola }]} />
             </View>
             <Text style={styles.modalBaslik}>Mola Zamanı!</Text>
             <Text style={styles.modalMetin}>
@@ -284,7 +284,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  modalIkon: { fontSize: 36 },
+  modalNokta: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+  },
   modalBaslik: {
     fontFamily: theme.fonts.kalin,
     fontSize: 22,

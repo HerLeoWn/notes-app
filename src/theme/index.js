@@ -94,29 +94,29 @@ export const radius = {
 
 export const shadows = {
   kucuk: {
-    shadowColor: "#1E1D1B",
-    shadowOpacity: 0.05,
+    shadowColor: "#6B5E53",
+    shadowOpacity: 0.1,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 2 },
     elevation: 1,
   },
   orta: {
-    shadowColor: "#1E1D1B",
-    shadowOpacity: 0.07,
+    shadowColor: "#6B5E53",
+    shadowOpacity: 0.12,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 4 },
     elevation: 3,
   },
   buyuk: {
-    shadowColor: "#1E1D1B",
-    shadowOpacity: 0.09,
+    shadowColor: "#6B5E53",
+    shadowOpacity: 0.16,
     shadowRadius: 24,
     shadowOffset: { width: 0, height: 10 },
     elevation: 6,
   },
   // Tuval kutuları için özel gölge - SICAK TONLAR (teal yok!)
   tuvalKutu: {
-    shadowColor: "#1E1D1B",
+    shadowColor: "#6B5E53",
     shadowOpacity: 0.06,
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 4 },
@@ -140,8 +140,8 @@ export const shadows = {
 
 export const type = {
   logo: { fontFamily: fonts.dis, fontSize: 38, color: TEMA.vurgu, letterSpacing: 0 },
-  baslik: { fontFamily: fonts.dis, fontSize: 30, lineHeight: 38, color: TEMA.ikincil, letterSpacing: 0 },
-  altBaslik: { fontFamily: fonts.dis, fontSize: 20, lineHeight: 28, color: TEMA.ikincil, letterSpacing: 0 },
+  baslik: { fontFamily: fonts.kalin, fontSize: 30, lineHeight: 38, color: TEMA.ikincil, letterSpacing: -0.5 },
+  altBaslik: { fontFamily: fonts.kalin, fontSize: 18, lineHeight: 26, color: TEMA.ikincil, letterSpacing: -0.2 },
   govde: { fontFamily: fonts.normal, fontSize: 17, lineHeight: 26, color: TEMA.ikincil },
   govdeKucuk: { fontFamily: fonts.normal, fontSize: 15, lineHeight: 24, color: TEMA.ikincilYumusak },
   etiket: { fontFamily: fonts.yari, fontSize: 12, letterSpacing: 0.6, color: TEMA.ikincilSolgun, textTransform: "uppercase" },

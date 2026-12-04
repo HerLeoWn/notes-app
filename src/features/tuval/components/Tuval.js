@@ -641,13 +641,13 @@ export default function Tuval({ ilk, onDegisti }) {
         style={[styles.secenekMenu, { left: menuX, top: menuY }]}
       >
         <Pressable onPress={secenekDuzenle} style={styles.secenekButon}>
-          <Text style={styles.secenekButonYazi}>✏️ Düzenle</Text>
+          <Text style={styles.secenekButonYazi}>Düzenle</Text>
         </Pressable>
         <Pressable onPress={secenekBaglanti} style={styles.secenekButon}>
-          <Text style={styles.secenekButonYazi}>🔗 Ok Bağla</Text>
+          <Text style={styles.secenekButonYazi}>Ok Bağla</Text>
         </Pressable>
         <Pressable onPress={secenekVazgec} style={[styles.secenekButon, styles.secenekButonSon]}>
-          <Text style={styles.secenekButonYaziVazgec}>✕ Vazgeç</Text>
+          <Text style={styles.secenekButonYaziVazgec}>Vazgeç</Text>
         </Pressable>
         <View style={styles.secenekOk} />
       </View>

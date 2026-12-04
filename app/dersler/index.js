@@ -88,23 +88,25 @@ export default function Dersler() {
 
       <View style={styles.bolum}>
         <Text style={theme.type.altBaslik}>Yeni sınav ekle</Text>
-        <TextInput
-          value={sinavAd}
-          onChangeText={setSinavAd}
-          placeholder="Örn. Anadolu Üniversitesi Sınavı"
-          placeholderTextColor={theme.colors.metinSolgun}
-          style={styles.girdi}
-        />
-        <TextInput
-          value={sinavTarih}
-          onChangeText={setSinavTarih}
-          placeholder="Tarih: 2027-06-20 (bilmiyorsan boş bırak)"
-          placeholderTextColor={theme.colors.metinSolgun}
-          style={[styles.girdi, { marginTop: theme.spacing.sm }]}
-        />
-        <Pressable onPress={sinavEkle} style={styles.buton}>
-          <Text style={styles.butonYazi}>Sınavı ekle</Text>
-        </Pressable>
+        <View style={styles.kart}>
+          <TextInput
+            value={sinavAd}
+            onChangeText={setSinavAd}
+            placeholder="Örn. Anadolu Üniversitesi Sınavı"
+            placeholderTextColor={theme.colors.metinSolgun}
+            style={styles.girdi}
+          />
+          <TextInput
+            value={sinavTarih}
+            onChangeText={setSinavTarih}
+            placeholder="Tarih: 2027-06-20 (bilmiyorsan boş bırak)"
+            placeholderTextColor={theme.colors.metinSolgun}
+            style={[styles.girdi, { marginTop: theme.spacing.sm }]}
+          />
+          <Pressable onPress={sinavEkle} style={[styles.buton, { marginTop: theme.spacing.sm }]}>
+            <Text style={styles.butonYazi}>Sınavı ekle</Text>
+          </Pressable>
+        </View>
       </View>
 
       {veri.sinavlar.map((s) => {
@@ -165,7 +167,7 @@ export default function Dersler() {
             onSil={() => dersSil(d)}
           />
         ))}
-        <View style={styles.satir}>
+        <View style={[styles.kart, styles.satir]}>
           <TextInput
             value={serbestAd}
             onChangeText={setSerbestAd}
@@ -174,7 +176,7 @@ export default function Dersler() {
             placeholderTextColor={theme.colors.metinSolgun}
             style={[styles.girdi, { flex: 1, marginTop: 0 }]}
           />
-          <Pressable onPress={serbestEkle} style={styles.buton}>
+          <Pressable onPress={serbestEkle} style={styles.butonKucuk}>
             <Text style={styles.butonYazi}>Ekle</Text>
           </Pressable>
         </View>
@@ -226,6 +228,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     alignItems: "center",
     marginTop: theme.spacing.sm,
+  },
+  kart: {
+    backgroundColor: theme.colors.kart,
+    borderRadius: theme.radius.kart,
+    padding: theme.spacing.md,
+    marginTop: theme.spacing.sm,
+    borderWidth: 1,
+    borderColor: theme.colors.sinir,
+  },
+  butonKucuk: {
+    backgroundColor: theme.colors.vurgu,
+    borderRadius: theme.radius.buton,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
   },
   butonYazi: { fontFamily: theme.fonts.kalin, fontSize: 15, color: "#FFFFFF" },
   dersKart: {
