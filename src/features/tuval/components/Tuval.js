@@ -47,11 +47,7 @@ const yankiGeriAl = (yanki, yankiIndex, setKutular, setOklar, setYankiIndex) => 
   setYankiIndex(yankiIndex - 1);
 };
 
-// Undo tetikle (state güncellemelerinden önce çağrılmalı)
-const yankiTetikle = () => {
-  const { kutular: k, oklar: o } = durumRef.current;
-  yankiKaydet(yanki, setYanki, setYankiIndex, k, o);
-};
+// Undo tetikle (state güncellemelerinden önce çağrılmalı - Tuval bileşeni içinde tanımlıdır)
 
 // Metin uzadıkça kutu da uzar
 const kutuYuk = (k) =>
@@ -245,6 +241,12 @@ export default function Tuval({ ilk, onKaydet }) {
   durumRef.current = { kutular, oklar, secim, baglanti, duzenle, taslak };
   const gesturRef = useRef({});
   const timerRef = useRef(null);
+
+  // Undo tetikle (durumRef tanımlandıktan sonra)
+  const yankiTetikle = () => {
+    const { kutular: k, oklar: o } = durumRef.current;
+    yankiKaydet(yanki, setYanki, setYankiIndex, k, o);
+  };
 
   useEffect(() => {
     if (!hazir.current) {
