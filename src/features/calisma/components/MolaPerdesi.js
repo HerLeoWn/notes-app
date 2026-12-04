@@ -1,7 +1,6 @@
 import { useEffect, useRef } from "react";
-import { View, Text, Pressable, StyleSheet, Animated, Platform } from "react-native";
+import { View, Text, Pressable, StyleSheet, Animated, Platform, useColorScheme } from "react-native";
 import { theme, temayiSec } from "@/theme";
-import { useColorScheme } from "react-native";
 
 const yerel = Platform.OS !== "web";
 
@@ -21,15 +20,24 @@ export default function MolaPerdesi({ kalan, onKapat, faz = "mola" }) {
   }, [opak]);
 
   return (
-    <Animated.View style={[styles.perde, { opacity: opak }, { backgroundColor: isMola ? colors.pomodoroMolaYumusak + "CC" : colors.pomodoroCalismaYumusak + "CC" }]}>
+    <Animated.View style={[styles.perde, { opacity: opak, backgroundColor: "rgba(0,0,0,0.5)" }]}>
       <View style={[styles.kart, { backgroundColor: colors.kart }]}>
-        <Text style={[styles.etiket, { color: isMola ? colors.pomodoroMola : colors.pomodoroCalisma }]}>{isMola ? "Mola" : "Çalışma"}</Text>
-        <Text style={[styles.sayac, { color: colors.ikincil }]>{sureYazi(kalan)}</Text>
+        <Text style={[styles.etiket, { color: isMola ? colors.pomodoroMola : colors.pomodoroCalisma }]}>
+          {isMola ? "Mola" : "Çalışma"}
+        </Text>
+        <Text style={[styles.sayac, { color: colors.ikincil }]}>
+          {sureYazi(kalan)}
+        </Text>
         <Text style={[styles.metin, { color: colors.ikincilSolgun }]}>
           {isMola ? "Ekrandan uzaklaş, biraz dinlen. Süre dolunca çalışma kendiliğinden başlar." : "Odaklan, başla! 25 dakika çalışma süresi."}
         </Text>
-        <Pressable onPress={onKapat} style={[styles.buton, { backgroundColor: isMola ? colors.pomodoroMolaYumusak : colors.pomodoroCalismaYumusak }]}>
-          <Text style={[styles.butonYazi, { color: isMola ? colors.pomodoroMola : colors.pomodoroCalisma }]}>{isMola ? "Erken dön" : "Başlat"}</Text>
+        <Pressable
+          onPress={onKapat}
+          style={[styles.buton, { backgroundColor: isMola ? colors.pomodoroMolaYumusak : colors.pomodoroCalismaYumusak }]}
+        >
+          <Text style={[styles.butonYazi, { color: isMola ? colors.pomodoroMola : colors.pomodoroCalisma }]}>
+            {isMola ? "Erken dön" : "Başlat"}
+          </Text>
         </Pressable>
       </View>
     </Animated.View>
