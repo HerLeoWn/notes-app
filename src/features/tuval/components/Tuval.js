@@ -1,408 +1,296 @@
 import { useEffect, useRef, useState } from "react";
-import { View, Text, TextInput, Pressable, StyleSheet, PanResponder, Platform } from "react-native";
+import { View, Text, TextInput, Pressable, StyleSheet, PanResponder, Platform, useColorScheme } from "react-native";
 import Svg, { Path } from "react-native-svg";
-import { theme } from "@/theme";
+import { theme, temayiSec } from "@/theme";
+import TuvalPomodoro from "./TuvalPomodoro";
+import { useCalismaCtx } from "@/features/calisma/CalismaContext";
 
-const KAYIT_GECIKME = 700;
-const KUTU_W = 240;
-const KUTU_H = 84;
-const MIN_OLCEK = 0.3;
-const MAX_OLCEK = 3;
-const WEB = Platform.OS === "web";
-const BASLANGIC_VP = { x: 60, y: 60, s: 1 };
-const OK_ETIKET_W = 170;
-const KARAKTER_SATIR = 24;
-const SATIR_YUK = 22;
-const GRID_BOYUT = 40;
-const UNDO_LIMIT = 50;
-
-const GIRDI_TEMIZ = WEB ? { outlineStyle: "none", borderWidth: 0 } : { borderWidth: 0 };
+const KUTU_W = 220;
+const KUTU_H = 80;
+const GRID = 32;
 
 const uid = () => Math.random().toString(36).slice(2, 10);
-const sinirla = (v, min, max) => Math.max(min, Math.min(max, v));
-const dunyaya = (p, v) => ({ x: (p.x - v.x) / v.s, y: (p.y - v.y) / v.s });
-const gridSnap = (v) => Math.round(v / GRID_BOYUT) * GRID_BOYUT;
+const snap = (v) => Math.round(v / GRID) * GRID;
 
-const yankiKaydet = (y, setY, setYIdx, yeniKutular, yeniOklar, idx) => {
-  const yenis = y.slice(0, idx + 1);
-  yenis.push({ kutular: yeniKutular, oklar: yeniOklar });
-  if (yenis.length > UNDO_LIMIT) yenis.shift();
-  setY(yenis);
-  setYIdx(yenis.length - 1);
-};
+function figmaBezier(a, b) {
+  const x1 = a.x + a.w / 2;
+  const y1 = a.y + a.h / 2;
+  const x2 = b.x + b.w / 2;
+  const y2 = b.y + b.h / 2;
 
-const kutuYuk = (k) =>
-  Math.max(KUTU_H, 36 + Math.ceil((k.metin?.length || 0) / KARAKTER_SATIR) * SATIR_YUK);
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const cx1 = x1 + dx * 0.5;
+  const cy1 = y1;
+  const cx2 = x1 + dx * 0.5;
+  const cy2 = y2;
 
-const kutuEkranRect = (k, V) => ({
-  x: V.x + k.x * V.s,
-  y: V.y + k.y * V.s,
-  w: KUTU_W * V.s,
-  h: kutuYuk(k) * V.s,
-});
-
-function okYolu(a, b) {
-  const cx1 = a.x; const cy1 = a.y;
-  const cx2 = b.x; const cy2 = b.y;
-  const dx = cx2 - cx1; const dy = cy2 - cy1;
-  const adx = Math.abs(dx); const ady = Math.abs(dy);
-
-  let x1, y1, x2, y2;
-  let kontrol1 = { x: 0, y: 0 }; let kontrol2 = { x: 0, y: 0 };
-  const yay = Math.min(adx, ady) * 0.3;
-
-  if (adx >= ady) {
-    const yon = dx >= 0 ? 1 : -1;
-    x1 = cx1 + (yon * a.w) / 2; y1 = cy1;
-    x2 = cx2 - (yon * b.w) / 2; y2 = cy2;
-    kontrol1 = { x: x1 + yon * yay, y: y1 };
-    kontrol2 = { x: x2 - yon * yay, y: y2 };
-  } else {
-    const yon = dy >= 0 ? 1 : -1;
-    x1 = cx1; y1 = cy1 + (yon * a.h) / 2;
-    x2 = cx2; y2 = cy2 - (yon * b.h) / 2;
-    kontrol1 = { x: x1, y: y1 + yon * yay };
-    kontrol2 = { x: x2, y: y2 - yon * yay };
-  }
-
-  const aci = Math.atan2(y2 - kontrol2.y, x2 - kontrol2.x);
-  const u = 11;
-  const ucGen = [
-    x2, y2,
-    x2 - u * Math.cos(aci - 0.42), y2 - u * Math.sin(aci - 0.42),
-    x2 - u * Math.cos(aci + 0.42), y2 - u * Math.sin(aci + 0.42),
-  ];
-
-  const yol = `M ${x1} ${y1} C ${kontrol1.x} ${kontrol1.y} ${kontrol2.x} ${kontrol2.y} ${x2} ${y2}`;
-  return { yol, ucGen, orta: { x: (x1 + x2) / 2, y: (y1 + y2) / 2 } };
+  const yol = `M ${x1} ${y1} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${x2} ${y2}`;
+  const orta = { x: (x1 + x2) / 2, y: (y1 + y2) / 2 };
+  return { yol, orta };
 }
 
 export default function Tuval({ ilk, onDegisti }) {
-  const [kutular, setKutular] = useState(ilk?.kutular ?? []);
-  const [oklar, setOklar] = useState(ilk?.oklar ?? []);
-  const [secim, setSecim] = useState(null);
-  const [baglanti, setBaglanti] = useState(null);
-  const [duzenle, setDuzenle] = useState(null);
+  const [kutular, setKutular] = useState(ilk?.kutular ?? [
+    { id: "1", x: 100, y: 150, metin: "Figma Tarzı Fikir" },
+    { id: "2", x: 420, y: 150, metin: "Esnek Bağlantılar" }
+  ]);
+  const [oklar, setOklar] = useState(ilk?.oklar ?? [
+    { id: "o1", from: "1", to: "2", soru: "Nasıl?" }
+  ]);
+
+  const [secili, setSecili] = useState(null);
+  const [baglantiModu, setBaglantiModu] = useState(null);
+  const [duzenleId, setDuzenleId] = useState(null);
   const [taslak, setTaslak] = useState("");
-  const [vp, setVpState] = useState(BASLANGIC_VP);
-  const [boyut, setBoyut] = useState({ w: 0, h: 0 });
-  const [yanki, setYanki] = useState([]);
-  const [yankiIndex, setYankiIndex] = useState(-1);
-  const [surukleniyor, setSurukleniyor] = useState(false);
+  const [vp, setVp] = useState({ x: 0, y: 0, s: 1 });
 
   const renkSemasi = useColorScheme();
   const colors = temayiSec(renkSemasi === "dark");
-  const s = getCanvasStyles(colors);
+  const s = getStyles(colors);
 
-  // İlk yüklemede yanki geçmişini başlat
-  useEffect(() => {
-    if (ilk?.kutular || ilk?.oklar) {
-      setYanki([{ kutular: ilk?.kutular ?? [], oklar: ilk?.oklar ?? [] }]);
-      setYankiIndex(0);
-    }
-  }, [ilk]);
+  const calisma = useCalismaCtx();
+  const aktifBaslangic = calisma?.durum?.oda?.baslangic || calisma?.durum?.kisisel?.baslangic || null;
 
-  const vpRef = useRef(BASLANGIC_VP);
   const kapRef = useRef(null);
   const kapSayfa = useRef({ x: 0, y: 0 });
-  const jest = useRef(null);
-  const durumRef = useRef({});
-  durumRef.current = { kutular, oklar, secim, baglanti, duzenle, taslak };
+  const aktifSurukle = useRef(null);
 
-  const yankiTetikle = () => {
-    const { kutular: k, oklar: o } = durumRef.current;
-    yankiKaydet(yanki, setYanki, setYankiIndex, k, o, yankiIndex);
+  useEffect(() => {
+    onDegisti?.({ kutular, oklar });
+  }, [kutular, oklar]);
+
+  const tusBasla = (e, tip, id, extra = {}) => {
+    const pageX = e.nativeEvent.pageX;
+    const pageY = e.nativeEvent.pageY;
+    aktifSurukle.current = { tip, id, startX: pageX, startY: pageY, ...extra };
   };
 
-  const duzenlemeKapat = () => { setDuzenle(null); setTaslak(""); };
-  const kutuHareket = (id, x, y) => setKutular((o) => o.map((k) => (k.id === id ? { ...k, x: gridSnap(x), y: gridSnap(y) } : k)));
+  const tusHareket = (e) => {
+    if (!aktifSurukle.current) return;
+    const { tip, id, startX, startY, origX, origY } = aktifSurukle.current;
+    const dx = (e.nativeEvent.pageX - startX) / vp.s;
+    const dy = (e.nativeEvent.pageY - startY) / vp.s;
 
-  const tuvalDokun = (p) => {
-    if (durumRef.current.duzenle) return;
-    const dn = dunyaya(p, vpRef.current);
-    const id = uid();
-    setKutular((o) => [...o, { id, x: gridSnap(dn.x), y: gridSnap(dn.y), metin: "" }]);
-    setSecim({ tip: "kutu", id });
+    if (tip === "kutu") {
+      setKutular(kList => kList.map(k => k.id === id ? { ...k, x: snap(origX + dx), y: snap(origY + dy) } : k));
+    } else if (tip === "tuval") {
+      setVp(v => ({ ...v, x: v.x + (e.nativeEvent.pageX - startX), y: v.y + (e.nativeEvent.pageY - startY) }));
+      aktifSurukle.current.startX = e.nativeEvent.pageX;
+      aktifSurukle.current.startY = e.nativeEvent.pageY;
+    }
   };
 
-  const basla = (e) => {
-    const { kutular: K, oklar: O } = durumRef.current;
-    const V = vpRef.current;
-    const p = { x: e.nativeEvent.pageX - kapSayfa.current.x, y: e.nativeEvent.pageY - kapSayfa.current.y };
-    let hedef = { tip: "tuval" };
-    for (const k of [...K].reverse()) {
-        const r = kutuEkranRect(k, V);
-        if (Math.abs(p.x - r.x) <= r.w/2 && Math.abs(p.y - r.y) <= r.h/2) {
-            hedef = { tip: "kutu", id: k.id, kx: k.x, ky: k.y }; break;
+  const tusBitir = (e, tip, id) => {
+    const s = aktifSurukle.current;
+    if (s && !s.moved && tip === "tuval") {
+      // Boşluğa tıklandı -> Yeni kutu ekle
+      const x = snap((e.nativeEvent.pageX - kapSayfa.current.x - vp.x) / vp.s - KUTU_W / 2);
+      const y = snap((e.nativeEvent.pageY - kapSayfa.current.y - vp.y) / vp.s - KUTU_H / 2);
+      const yeniId = uid();
+      setKutular(k => [...k, { id: yeniId, x, y, metin: "Yeni Fikir" }]);
+      setSecili(yeniId);
+    }
+    aktifSurukle.current = null;
+  };
+
+  const kutuTikla = (id) => {
+    if (baglantiModu) {
+      if (baglantiModu !== id) {
+        // İki kutu arasına ok (bağlantı) ekle
+        if (!oklar.some(o => (o.from === baglantiModu && o.to === id) || (o.from === id && o.to === baglantiModu))) {
+          setOklar(o => [...o, { id: uid(), from: baglantiModu, to: id, soru: "Bağlantı" }]);
         }
-    }
-    jest.current = { hedef, bas: p, vp0: V, moved: false };
-    return true;
-  };
-
-  const hareketEt = (e, g) => {
-    const j = jest.current;
-    if (!j) return;
-    if (Math.abs(g.dx) > 5 || Math.abs(g.dy) > 5) j.moved = true;
-    if (j.hedef.tip === "tuval") setVpState({ ...j.vp0, x: j.vp0.x + g.dx, y: j.vp0.y + g.dy });
-    else if (j.hedef.tip === "kutu") kutuHareket(j.hedef.id, j.hedef.kx + g.dx / j.vp0.s, j.hedef.ky + g.dy / j.vp0.s);
-  };
-
-  const bitir = () => {
-    const j = jest.current;
-    if (j && !j.moved) {
-        if (j.hedef.tip === "kutu") setSecim({ tip: "kutu", id: j.hedef.id });
-        else tuvalDokun(j.bas);
-    }
-    jest.current = null;
-  };
-
-  gesturRef.current = { basla, hareketEt, bitir };
-
-  const alan = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: basla, // Fonksiyon olarak ver, içinde duzenle kontrolü var
-      onMoveShouldSetPanResponder: (e, g) => !durumRef.current.duzenle && (Math.abs(g.dx) > 5 || Math.abs(g.dy) > 5),
-      onPanResponderTerminationRequest: () => false,
-      onPanResponderGrant: (e) => gesturRef.current.basla(e),
-      onPanResponderMove: (e, g) => gesturRef.current.hareketEt(e, g),
-      onPanResponderRelease: () => gesturRef.current.bitir(),
-      onPanResponderTerminate: () => {
-        jest.current = null;
-        setSurukleniyor(false);
-      },
-    })
-  ).current;
-
-  const yakinlastir = (carpan) => {
-    const v = vpRef.current;
-    const { w, h } = boyutRef.current;
-    const d = dunyaya({ x: w / 2, y: h / 2 }, v);
-    const s = v.s * carpan;
-    setVp({ s, x: w / 2 - d.x * s, y: h / 2 - d.y * s });
-  };
-
-  const ekranHarita = Object.fromEntries(kutular.map((k) => [k.id, kutuEkranRect(k, vp)]));
-  const secKutu = !duzenle && secim?.tip === "kutu" ? kutular.find((k) => k.id === secim.id) : null;
-  const secOk = !duzenle && secim?.tip === "ok" ? oklar.find((o) => o.id === secim.id) : null;
-
-  const yanPanelKapat = () => setYanPanel(null);
-  const yanPanelKaydet = () => {
-    if (!yanPanel) return;
-    if (yanPanel.tip === "kutu") {
-      setKutular((o) => o.map((k) => (k.id === yanPanel.id ? { ...k, metin: yanPanelMetin } : k)));
+      }
+      setBaglantiModu(null);
     } else {
-      setOklar((o) => o.map((x) => (x.id === yanPanel.id ? { ...x, soru: yanPanelMetin } : x)));
+      setSecili(id);
     }
-    setYanPanel(null);
   };
-
-  const imlec = WEB
-    ? surukleniyor
-      ? "grabbing"
-      : tus.bosluk
-      ? "grab"
-      : tus.alt
-      ? "zoom-in"
-      : undefined
-    : undefined;
-
-  let kabulKonum = null;
-  if (duzenle && degisiklikVar()) {
-    if (duzenle.tip === "kutu") {
-      const r = ekranHarita[duzenle.id];
-      if (r) kabulKonum = { x: r.x, y: r.y + r.h / 2 + 10 };
-    } else {
-      const ok = oklar.find((o) => o.id === duzenle.id);
-      const a = ok && ekranHarita[ok.from];
-      const b = ok && ekranHarita[ok.to];
-      if (a && b) kabulKonum = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 + 22 };
-    }
-  }
-
-  let altBarIcerik;
-  if (duzenle) {
-    altBarIcerik = <Text style={styles.ipucu}>Yazdığını kabul et ya da reddet</Text>;
-  } else if (baglanti) {
-    altBarIcerik = <Text style={styles.ipucu}>Bağlamak istediğin kutuya dokun</Text>;
-  } else if (secKutu) {
-    altBarIcerik = (
-      <View style={styles.barSatir}>
-        <Pressable onPress={() => setBaglanti(secKutu.id)} style={styles.barButon}>
-          <Text style={styles.barButonYazi}>Ok bağla</Text>
-        </Pressable>
-        <Pressable onPress={() => duzenlemeyeAc("kutu", secKutu.id)} style={styles.barButon}>
-          <Text style={styles.barButonYazi}>Düzenle</Text>
-        </Pressable>
-        <Pressable
-          onPress={() => {
-            setYanPanel({ tip: "kutu", id: secKutu.id });
-            setYanPanelMetin(secKutu.metin || "");
-          }}
-          style={styles.barButon}
-        >
-          <Text style={styles.barButonYazi}>Detay</Text>
-        </Pressable>
-        <Pressable onPress={() => kutuSil(secKutu.id)} hitSlop={8} style={styles.barSilAlan}>
-          <Text style={styles.barSil}>Sil</Text>
-        </Pressable>
-      </View>
-    );
-  } else if (secOk) {
-    altBarIcerik = (
-      <View style={styles.barSatir}>
-        <Pressable onPress={() => duzenlemeyeAc("ok", secOk.id)} style={styles.barButon}>
-          <Text style={styles.barButonYazi}>Düzenle</Text>
-        </Pressable>
-        <Pressable
-          onPress={() => {
-            setYanPanel({ tip: "ok", id: secOk.id });
-            setYanPanelMetin(secOk.soru || "");
-          }}
-          style={styles.barButon}
-        >
-          <Text style={styles.barButonYazi}>Detay</Text>
-        </Pressable>
-        <Pressable onPress={() => okSil(secOk.id)} hitSlop={8} style={styles.barSilAlan}>
-          <Text style={styles.barSil}>Oku sil</Text>
-        </Pressable>
-      </View>
-    );
-  } else {
-    altBarIcerik = <Text style={styles.ipucu}>{IPUCU}</Text>;
-  }
 
   return (
-    <View style={styles.kok}>
-      {/* Yan Panel (Sağ tarafta açılır) */}
-      {yanPanel && (
-        <YanPanel
-          seciliKutu={yanPanel.tip === "kutu" ? secKutu : null}
-          seciliOk={yanPanel.tip === "ok" ? secOk : null}
-          metin={yanPanelMetin}
-          onMetinDegis={setYanPanelMetin}
-          onKapat={yanPanelKapat}
-          onKaydet={yanPanelKaydet}
-        />
-      )}
+    <View style={s.kok}>
+      {/* Üst Toolbar / Aksiyonlar */}
+      <View style={s.toolbar}>
+        <Text style={s.baslik}>Figma Tarzı Zihin Tuvali</Text>
+        <View style={s.toolbarButonlar}>
+          <Pressable style={s.buton} onPress={() => {
+            const yeniId = uid();
+            setKutular(k => [...k, { id: yeniId, x: -vp.x / vp.s + 100, y: -vp.y / vp.s + 100, metin: "Yeni Kutu" }]);
+          }}>
+            <Text style={s.butonYazi}>+ Kutu Ekle</Text>
+          </Pressable>
+          {secili && (
+            <Pressable style={[s.buton, s.butonVurgu]} onPress={() => setBaglantiModu(secili)}>
+              <Text style={[s.butonYazi, s.butonVurguYazi]}>
+                {baglantiModu ? "Bağlanacak kutuyu seç..." : "Çizgi / Ok Bağla"}
+              </Text>
+            </Pressable>
+          )}
+        </View>
+      </View>
+
+      {/* Ana Tuval Alanı */}
       <View
         ref={kapRef}
-        onLayout={onLayout}
-        {...alan.panHandlers}
-        style={[styles.tuvalKapsayici, WEB && { cursor: imlec }]}
+        onLayout={() => kapRef.current?.measure((_, __, ___, ____, px, py) => { kapSayfa.current = { x: px, y: py }; })}
+        onStartShouldSetResponder={() => true}
+        onResponderGrant={(e) => tusBasla(e, "tuval", null)}
+        onResponderMove={tusHareket}
+        onResponderRelease={(e) => tusBitir(e, "tuval", null)}
+        style={s.tuvalKapsayici}
       >
-        {/* OKLAR - FIGMA TARZI BEZIER */}
-        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-          <Svg width={boyut.w} height={boyut.h}>
-            {oklar.map((ok) => {
-              const a = ekranHarita[ok.from];
-              const b = ekranHarita[ok.to];
-              if (!a || !b) return null;
-              const g = okYolu(a, b);
-              const renk = secim?.id === ok.id ? theme.colors.vurgu : "#9CA3AF";
-              return (
-                <Svg key={ok.id}>
-                  <Path
-                    d={g.yol}
-                    stroke={renk}
-                    strokeWidth={2}
-                    fill="none"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
+        {/* SVG Bezier Eğrileri */}
+        <Svg style={StyleSheet.absoluteFill}>
+          {oklar.map(ok => {
+            const f = kutular.find(k => k.id === ok.from);
+            const t = kutular.find(k => k.id === ok.to);
+            if (!f || !t) return null;
+            const { yol, orta } = figmaBezier(
+              { x: vp.x + f.x * vp.s, y: vp.y + f.y * vp.s, w: KUTU_W * vp.s, h: KUTU_H * vp.s },
+              { x: vp.x + t.x * vp.s, y: vp.y + t.y * vp.s, w: KUTU_W * vp.s, h: KUTU_H * vp.s }
+            );
+            return (
+              <Svg.G key={ok.id}>
+                <Path d={yol} stroke={colors.tuvalVurgu} strokeWidth={3} fill="none" strokeLinecap="round" />
+                {/* Ok Etiketi / Sorusu */}
+                <Svg.ForeignObject x={orta.x - 60} y={orta.y - 15} width={120} height={30}>
+                  <TextInput
+                    value={ok.soru}
+                    onChangeText={txt => setOklar(oList => oList.map(o => o.id === ok.id ? { ...o, soru: txt } : o))}
+                    style={s.okGirdi}
+                    placeholder="İlişki..."
+                    placeholderTextColor={colors.ikincilSolgun}
                   />
-                  <Path
-                    d={`M ${g.ucGen[0]} ${g.ucGen[1]} L ${g.ucGen[2]} ${g.ucGen[3]} L ${g.ucGen[4]} ${g.ucGen[5]} Z`}
-                    fill={renk}
-                  />
-                </Svg>
-              );
-            })}
-          </Svg>
-        </View>
+                </Svg.ForeignObject>
+              </Svg.G>
+            );
+          })}
+        </Svg>
 
-        {/* OK ETİKETLERİ (SORULAR) */}
-        {oklar.map((ok) => {
-          const a = ekranHarita[ok.from];
-          const b = ekranHarita[ok.to];
-          if (!a || !b) return null;
-          const g = okYolu(a, b);
-          const duzenleniyor = duzenle?.tip === "ok" && duzenle.id === ok.id;
+        {/* Kutular */}
+        {kutular.map(k => {
+          const x = vp.x + k.x * vp.s;
+          const y = vp.y + k.y * vp.s;
+          const isSecili = secili === k.id;
+          const isBaglanti = baglantiModu === k.id;
+
           return (
             <View
-              key={ok.id}
-              pointerEvents={duzenleniyor ? "auto" : "none"}
-              style={[styles.okEtiket, { left: g.orta.x - OK_ETIKET_W / 2, top: g.orta.y - 16 }]}
+              key={k.id}
+              onStartShouldSetResponder={() => true}
+              onResponderGrant={(e) => {
+                e.stopPropagation();
+                tusBasla(e, "kutu", k.id, { origX: k.x, origY: k.y });
+              }}
+              onResponderMove={(e) => {
+                e.stopPropagation();
+                tusHareket(e);
+              }}
+              onResponderRelease={(e) => {
+                e.stopPropagation();
+                kutuTikla(k.id);
+              }}
+              style={[
+                s.kutu,
+                {
+                  left: x,
+                  top: y,
+                  width: KUTU_W * vp.s,
+                  minHeight: KUTU_H * vp.s,
+                },
+                isSecili && s.kutuSecili,
+                isBaglanti && s.kutuBaglanti,
+              ]}
             >
-              {duzenleniyor ? (
+              {duzenleId === k.id ? (
                 <TextInput
                   value={taslak}
                   onChangeText={setTaslak}
+                  onBlur={() => {
+                    setKutular(kList => kList.map(item => item.id === k.id ? { ...item, metin: taslak } : item));
+                    setDuzenleId(null);
+                  }}
                   autoFocus
-                  placeholder="Soru yaz…"
-                  placeholderTextColor={theme.colors.metinSolgun}
-                  selectionColor={theme.colors.vurgu}
-                  underlineColorAndroid="transparent"
-                  style={[styles.okGirdi, GIRDI_TEMIZ]}
+                  multiline
+                  style={s.kutuGirdi}
                 />
               ) : (
-                <Text
-                  numberOfLines={2}
-                  style={[
-                    styles.okEtiketYazi,
-                    !ok.soru && styles.soluk,
-                    secim?.id === ok.id && styles.okEtiketSecili,
-                  ]}
-                >
-                  {ok.soru || "soru ekle"}
-                </Text>
+                <Pressable onPress={() => { setDuzenleId(k.id); setTaslak(k.metin); }}>
+                  <Text style={s.kutuMetin}>{k.metin || "Başlıksız Kutu"}</Text>
+                </Pressable>
               )}
             </View>
           );
         })}
 
-        {/* KUTULAR */}
-        {kutular.map((k) => (
-          <Kutu
-            key={k.id}
-            kutu={k}
-            r={ekranHarita[k.id]}
-            olcek={vp.s}
-            secili={secim?.tip === "kutu" && secim.id === k.id}
-            baglantiBekliyor={baglanti === k.id}
-            duzenleniyor={duzenle?.tip === "kutu" && duzenle.id === k.id}
-            taslak={taslak}
-            onTaslak={setTaslak}
-          />
-        ))}
-
-        {/* KABUL / RED BUTONLARI */}
-        {kabulKonum && (
-          <View
-            pointerEvents="box-none"
-            style={[styles.kabulKapsayici, { left: kabulKonum.x - 115, top: kabulKonum.y }]}
-          >
-            <Pressable onPress={kabul} style={styles.kabulButon}>
-              <Text style={styles.kabulYazi}>Kabul et</Text>
-            </Pressable>
-            <Pressable onPress={reddet} style={styles.reddetButon}>
-              <Text style={styles.reddetYazi}>Reddet</Text>
-            </Pressable>
-          </View>
-        )}
-
-        {/* ZOOM KONTROLLERİ */}
-        <View style={styles.olcekKontrol}>
-          <Pressable onPress={() => yakinlastir(0.8)} hitSlop={6} style={styles.olcekButon}>
-            <Text style={styles.olcekYazi}>−</Text>
-          </Pressable>
-          <Pressable onPress={() => setVp(BASLANGIC_VP)} hitSlop={6} style={styles.olcekButon}>
-            <Text style={styles.olcekYaziKucuk}>{Math.round(vp.s * 100)}%</Text>
-          </Pressable>
-          <Pressable onPress={() => yakinlastir(1.25)} hitSlop={6} style={styles.olcekButon}>
-            <Text style={styles.olcekYazi}>+</Text>
-          </Pressable>
-        </View>
+        <TuvalPomodoro baslangic={aktifBaslangic} />
       </View>
     </View>
   );
+}
+
+function getStyles(colors) {
+  return StyleSheet.create({
+    kok: { flex: 1, backgroundColor: colors.zemin },
+    toolbar: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+      backgroundColor: colors.kart,
+      borderBottomWidth: 1,
+      borderColor: colors.sinir,
+    },
+    baslik: { fontFamily: theme.fonts.kalin, fontSize: 18, color: colors.ikincil },
+    toolbarButonlar: { flexDirection: "row", gap: 8 },
+    buton: {
+      backgroundColor: colors.zeminAlt,
+      paddingHorizontal: 14,
+      paddingVertical: 8,
+      borderRadius: theme.radius.buton,
+      borderWidth: 1,
+      borderColor: colors.sinir,
+    },
+    butonYazi: { fontFamily: theme.fonts.yari, fontSize: 13, color: colors.ikincil },
+    butonVurgu: { backgroundColor: colors.vurgu, borderColor: colors.vurgu },
+    butonVurguYazi: { color: "#FFFFFF" },
+    tuvalKapsayici: {
+      flex: 1,
+      backgroundColor: colors.tuvalZemin,
+      overflow: "hidden",
+      position: "relative",
+    },
+    kutu: {
+      position: "absolute",
+      backgroundColor: colors.tuvalKutu,
+      borderRadius: 16,
+      borderWidth: 1.5,
+      borderColor: colors.tuvalKenar,
+      padding: 12,
+      justifyContent: "center",
+      shadowColor: "#000",
+      shadowOpacity: 0.15,
+      shadowRadius: 12,
+      shadowOffset: { width: 0, height: 4 },
+      elevation: 4,
+    },
+    kutuSecili: { borderColor: colors.tuvalVurgu, borderWidth: 2.5 },
+    kutuBaglanti: { borderColor: colors.vurguAmber, backgroundColor: colors.vurguAmberYumusak },
+    kutuMetin: { fontFamily: theme.fonts.normal, fontSize: 15, color: colors.tuvalMetin, textAlign: "center" },
+    kutuGirdi: { fontFamily: theme.fonts.normal, fontSize: 15, color: colors.tuvalMetin, textAlign: "center", padding: 0 },
+    okGirdi: {
+      backgroundColor: colors.tuvalKutu,
+      borderRadius: 6,
+      borderWidth: 1,
+      borderColor: colors.tuvalKenar,
+      fontSize: 11,
+      fontFamily: theme.fonts.yari,
+      color: colors.tuvalMetin,
+      textAlign: "center",
+      paddingHorizontal: 4,
+      paddingVertical: 2,
+    }
+  });
 }
