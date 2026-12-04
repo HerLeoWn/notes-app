@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "412743936039",
+    "project_id": "notes-app-c8cc7",
+    "storage_bucket": "notes-app-c8cc7.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:412743936039:android:e59f6b3289c899d9a68602",
+        "android_client_info": {
+          "package_name": "com.horleown.notesapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDmmOd3jvO9Ut99-0rDrRIiUgPBcO6aS1w"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
