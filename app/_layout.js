@@ -12,8 +12,9 @@ import { theme } from "@/theme";
 import { KullaniciProvider, useKullanici } from "@/shared/kullanici/KullaniciContext";
 import { ToastProvider } from "@/shared/toast/ToastContext";
 import { CalismaProvider, useCalismaCtx } from "@/features/calisma/CalismaContext";
-import AltMenu from "@/shared/components/AltMenu";
+import UstMenu from "@/shared/components/UstMenu";
 import OzetPaneli from "@/features/calisma/components/OzetPaneli";
+import { pushKaydet } from "@/shared/push/pushKaydet";
 
 function Yukleniyor() {
   return (
@@ -35,12 +36,19 @@ function Kabuk() {
     if (kullanici && girisEkrani) router.replace("/");
   }, [kullanici, yukleniyor, ilkSegment]);
 
+  // Giriş yapılınca bildirim adresi kaydedilir (yalnızca geliştirme/önizleme derlemesinde çalışır)
+  useEffect(() => {
+    if (kullanici) pushKaydet().catch(() => {});
+  }, [kullanici?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (yukleniyor) return <Yukleniyor />;
 
   return (
-    <View style={{ flex: 1 }}>
-      <Slot />
-      <AltMenu />
+    <View style={{ flex: 1, backgroundColor: theme.colors.zemin }}>
+      <UstMenu />
+      <View style={{ flex: 1 }}>
+        <Slot />
+      </View>
       {kullanici && calisma?.panelOdaId && (
         <OzetPaneli odaId={calisma.panelOdaId} onKapat={calisma.panelKapat} />
       )}

@@ -10,6 +10,7 @@ import gorevlerRouter from "./routes/gorevler.js";
 import dersRouter from "./routes/dersler.js";
 import tekrarlarRouter from "./routes/tekrarlar.js";
 import calismaRouter from "./routes/calisma.js";
+import arkadaslarRouter from "./routes/arkadaslar.js";
 
 const app = express();
 const port = Number(process.env.PORT) || 3001;
@@ -52,6 +53,7 @@ app.use("/api/gorevler", gorevlerRouter);
 app.use("/api/dersler", dersRouter);
 app.use("/api/tekrarlar", tekrarlarRouter);
 app.use("/api/calisma", calismaRouter);
+app.use("/api/arkadaslar", arkadaslarRouter);
 
 app.use((err, _req, res, _next) => {
   console.error("Sunucu hatası:", err);

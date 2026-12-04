@@ -139,6 +139,19 @@ export async function semayiKur() {
         tamamlandi BOOLEAN NOT NULL DEFAULT FALSE,
         olusturma TEXT NOT NULL
       );
+      ALTER TABLE kullanicilar ADD COLUMN IF NOT EXISTS etiket TEXT;
+      ALTER TABLE kullanicilar ADD COLUMN IF NOT EXISTS push_token TEXT;
+      UPDATE kullanicilar SET etiket = ((1000 + FLOOR(RANDOM() * 9000))::int)::text WHERE etiket IS NULL;
+
+      ALTER TABLE calisma_odalari ADD COLUMN IF NOT EXISTS kisisel BOOLEAN NOT NULL DEFAULT FALSE;
+      ALTER TABLE calisma_katilimcilar ADD COLUMN IF NOT EXISTS gizli BOOLEAN NOT NULL DEFAULT FALSE;
+
+      CREATE TABLE IF NOT EXISTS arkadaslar (
+        kullanici_id INTEGER NOT NULL REFERENCES kullanicilar(id) ON DELETE CASCADE,
+        arkadas_id INTEGER NOT NULL REFERENCES kullanicilar(id) ON DELETE CASCADE,
+        olusturma TEXT NOT NULL,
+        PRIMARY KEY (kullanici_id, arkadas_id)
+      );
 
       ALTER TABLE gorevler ADD COLUMN IF NOT EXISTS konu_id INTEGER REFERENCES konular(id) ON DELETE SET NULL;
       ALTER TABLE notlar ADD COLUMN IF NOT EXISTS konu_id INTEGER REFERENCES konular(id) ON DELETE SET NULL;

@@ -11,9 +11,9 @@ router.get("/", async (req, res) => {
     `SELECT g.id, g.baslik, g.tamamlandi, g.tarih, k.ad AS sahibi
      FROM gorevler g
      LEFT JOIN kullanicilar k ON k.id = g.kullanici_id
-     WHERE g.tarih = $1 OR (g.tamamlandi = FALSE AND g.tarih < $1)
+     WHERE g.kullanici_id = $2 AND (g.tarih = $1 OR (g.tamamlandi = FALSE AND g.tarih < $1))
      ORDER BY g.tamamlandi, g.tarih, g.id`,
-    [bugun]
+    [bugun, req.kullaniciId]
   );
   res.json(rows.map((g) => ({ ...g, gecmis: g.tarih < bugun })));
 });

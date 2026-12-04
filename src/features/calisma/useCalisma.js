@@ -3,7 +3,7 @@ import { api } from "@/services/api";
 import { useToast } from "@/shared/toast/ToastContext";
 import { durumHesapla } from "./pomodoro";
 
-const BOS = { oda: null, katilimcilar: [], benimKatildim: false, bekleyenPanel: null };
+const BOS = { oda: null, katilimcilar: [], benimKatildim: false, kisisel: null, bekleyenPanel: null };
 
 export function useCalisma(benimId) {
   const toast = useToast();
@@ -14,20 +14,18 @@ export function useCalisma(benimId) {
   const ilk = useRef(true);
   const fazRef = useRef(null);
 
-  // Her 15 saniyede bir durum çekilir, değişiklikler toast olarak gösterilir
   const yenile = useCallback(async () => {
     if (!benimId) return;
     try {
       const yeni = await api.calismaAktif();
       const eski = onceki.current;
 
-      if (!ilk.current) {
-        if (yeni.oda && (!eski.oda || eski.oda.id !== yeni.oda.id)) {
+      if (!ilk.current && yeni.oda) {
+        if (!eski.oda || eski.oda.id !== yeni.oda.id) {
           if (yeni.oda.baslatan_id !== benimId) {
             toast(`${yeni.oda.baslatan_ad} birlikte çalışmayı başlattı`);
           }
-        }
-        if (yeni.oda && eski.oda && eski.oda.id === yeni.oda.id) {
+        } else {
           for (const k of yeni.katilimcilar) {
             if (k.kullanici_id === benimId) continue;
             const ex = eski.katilimcilar.find((x) => x.kullanici_id === k.kullanici_id);
@@ -59,7 +57,7 @@ export function useCalisma(benimId) {
 
   const benimBitirdi = !!durum.katilimcilar.find((k) => k.kullanici_id === benimId)?.bitirdi;
 
-  // Ders ve mola geçişlerinde toast. Bitirdikten sonra çıkmaz.
+  // Ortak oda içinde ders ve mola geçişi toast'u
   useEffect(() => {
     if (!durum.oda || !durum.benimKatildim || benimBitirdi) {
       fazRef.current = null;
@@ -97,23 +95,32 @@ export function useCalisma(benimId) {
     yenile();
   };
 
-  const bitir = async () => {
+  const kisiselBaslat = async () => {
     try {
-      const sonuc = await api.calismaBitir();
-      toast("Çalışman kaydedildi");
-      setPanelOdaId(sonuc.odaId);
+      await api.calismaKisiselBaslat();
+      toast("Kişisel çalışma başladı");
     } catch (e) {
       toast(e.message, "hata");
     }
     yenile();
   };
 
-  // Ortak panel gerçekten açıldıysa "görüldü" işaretlenir, yoksa bir sonraki açılışta tekrar gelir
+  const bitir = async () => {
+    try {
+      const sonuc = await api.calismaBitir();
+      toast(sonuc.kisisel ? "Kişisel çalışman kaydedildi" : "Çalışman kaydedildi");
+      if (!sonuc.kisisel) setPanelOdaId(sonuc.odaId);
+    } catch (e) {
+      toast(e.message, "hata");
+    }
+    yenile();
+  };
+
   const panelKapat = async (hazir) => {
     if (hazir && panelOdaId) await api.calismaPanelGordu(panelOdaId).catch(() => {});
     setPanelOdaId(null);
     yenile();
   };
 
-  return { durum, benimBitirdi, panelOdaId, baslat, katil, bitir, panelKapat };
+  return { durum, benimBitirdi, panelOdaId, baslat, katil, bitir, kisiselBaslat, panelKapat };
 }
