@@ -33,8 +33,7 @@ function okNoktalari(a, b) {
   };
 }
 
-// Kutu, sürüklenebilir. Dokunuş seçim, sürükleme taşıma olur.
-// Dokunuş olayı kutudan yukarı çıkmaz, böylece tuval alanı kutuyu "boş" sanmaz.
+// Kutu kendi dokunuşunu tüketir. Tuval bu dokunuşu görmez.
 function Kutu({ kutu, secili, baglantiBekliyor, onSecim, onHareket, onBitti }) {
   const cb = useRef({});
   cb.current = { kutu, onSecim, onHareket, onBitti };
@@ -91,9 +90,11 @@ export default function Tuval({ ilk, onKaydet }) {
   const [secim, setSecim] = useState(null); // { tip: "kutu" | "ok", id }
   const [baglantiKaynak, setBaglantiKaynak] = useState(null);
   const [ipucu, setIpucu] = useState("");
-  const alanRef = useRef(null);
-  const alanKonum = useRef({ x: 0, y: 0 });
   const hazir = useRef(false);
+
+  // Her çizimde güncel fonksiyonu tutar, PanResponder eski değeri kullanmasın diye
+  const alanCb = useRef(null);
+  const alanBaslangic = useRef({ x: 0, y: 0 });
 
   useEffect(() => {
     if (!hazir.current) {
@@ -104,23 +105,8 @@ export default function Tuval({ ilk, onKaydet }) {
     return () => clearTimeout(zamanlayici);
   }, [kutular, oklar, onKaydet]);
 
-  const harita = Object.fromEntries(kutular.map((k) => [k.id, k]));
-  const secilenKutu = secim?.tip === "kutu" ? kutular.find((k) => k.id === secim.id) : null;
-  const secilenOk = secim?.tip === "ok" ? oklar.find((o) => o.id === secim.id) : null;
-
-  // Tuvalin ekrandaki konumunu ölçer, dokunuş koordinatları buna göre hesaplanır
-  const konumuOlc = () => {
-    alanRef.current?.measureInWindow?.((x, y) => {
-      alanKonum.current = { x, y };
-    });
-  };
-
-  // Tuval alanındaki herhangi bir dokunuş buraya düşer. Kutu üstündeyse kutu kendi olayını alır ve burası çalışmaz.
-  const alanaTikla = (e) => {
-    const { pageX, pageY } = e.nativeEvent;
-    const x = pageX - alanKonum.current.x;
-    const y = pageY - alanKonum.current.y;
-
+  // Tuval boş alanına dokunma. Yalnızca tuvalin kendisi yanıt verdiğinde çalışır.
+  const alanaTikla = (x, y) => {
     if (baglantiKaynak) {
       setBaglantiKaynak(null);
       setIpucu("");
@@ -130,7 +116,6 @@ export default function Tuval({ ilk, onKaydet }) {
       setSecim(null);
       return;
     }
-
     const id = uid();
     setKutular((o) => [
       ...o,
@@ -143,6 +128,30 @@ export default function Tuval({ ilk, onKaydet }) {
     ]);
     setSecim({ tip: "kutu", id });
   };
+
+  alanCb.current = alanaTikla;
+
+  const alanPan = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      // Yatay ya da dikey kaydırma yapılırsa tuval yanıtı bırakır, ScrollView devralır
+      onPanResponderTerminationRequest: () => true,
+      onPanResponderGrant: (e) => {
+        alanBaslangic.current = {
+          x: e.nativeEvent.locationX,
+          y: e.nativeEvent.locationY,
+        };
+      },
+      onPanResponderRelease: (_, g) => {
+        if (Math.abs(g.dx) + Math.abs(g.dy) > 6) return;
+        alanCb.current?.(alanBaslangic.current.x, alanBaslangic.current.y);
+      },
+    })
+  ).current;
+
+  const harita = Object.fromEntries(kutular.map((k) => [k.id, k]));
+  const secilenKutu = secim?.tip === "kutu" ? kutular.find((k) => k.id === secim.id) : null;
+  const secilenOk = secim?.tip === "ok" ? oklar.find((o) => o.id === secim.id) : null;
 
   const kutuSecimi = (id) => {
     if (baglantiKaynak && baglantiKaynak !== id) {
@@ -204,10 +213,8 @@ export default function Tuval({ ilk, onKaydet }) {
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.yatay}>
         <ScrollView showsVerticalScrollIndicator={false}>
-          <Pressable
-            ref={alanRef}
-            onLayout={konumuOlc}
-            onPress={alanaTikla}
+          <View
+            {...alanPan.panHandlers}
             style={{ width: CANVAS_W, height: CANVAS_H }}
           >
             <View pointerEvents="none" style={StyleSheet.absoluteFill}>
@@ -265,7 +272,7 @@ export default function Tuval({ ilk, onKaydet }) {
                 onBitti={() => {}}
               />
             ))}
-          </Pressable>
+          </View>
         </ScrollView>
       </ScrollView>
 
