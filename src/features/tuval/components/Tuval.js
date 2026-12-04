@@ -16,8 +16,8 @@ const KUTU_H = 64;
 const CANVAS_W = 1600;
 const CANVAS_H = 1000;
 const uid = () => Math.random().toString(36).slice(2, 10);
+const sinirla = (v, min, max) => Math.max(min, Math.min(max, v));
 
-// İki kutu arasındaki ok: sağ kenardan sol kenara, ucunda üçgen
 function okNoktalari(a, b) {
   const x1 = a.x + KUTU_W / 2;
   const y1 = a.y;
@@ -33,10 +33,11 @@ function okNoktalari(a, b) {
   };
 }
 
-// Sürüklenebilen kutu. Kısa dokunuş seçim, sürükleme taşıma olarak çalışır.
-function Kutu({ kutu, secili, baglantiBekliyor, onTik, onHareket, onBitti }) {
+// Kutu, sürüklenebilir. Dokunuş seçim, sürükleme taşıma olur.
+// Dokunuş olayı kutudan yukarı çıkmaz, böylece tuval alanı kutuyu "boş" sanmaz.
+function Kutu({ kutu, secili, baglantiBekliyor, onSecim, onHareket, onBitti }) {
   const cb = useRef({});
-  cb.current = { kutu, onTik, onHareket, onBitti };
+  cb.current = { kutu, onSecim, onHareket, onBitti };
   const baslangic = useRef({ x: 0, y: 0 });
   const hareket = useRef(false);
 
@@ -44,17 +45,22 @@ function Kutu({ kutu, secili, baglantiBekliyor, onTik, onHareket, onBitti }) {
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) + Math.abs(g.dy) > 4,
+      onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: () => {
         baslangic.current = { x: cb.current.kutu.x, y: cb.current.kutu.y };
         hareket.current = false;
       },
       onPanResponderMove: (_, g) => {
         hareket.current = true;
-        cb.current.onHareket(cb.current.kutu.id, baslangic.current.x + g.dx, baslangic.current.y + g.dy);
+        cb.current.onHareket(
+          cb.current.kutu.id,
+          baslangic.current.x + g.dx,
+          baslangic.current.y + g.dy
+        );
       },
       onPanResponderRelease: () => {
         if (hareket.current) cb.current.onBitti();
-        else cb.current.onTik(cb.current.kutu.id);
+        else cb.current.onSecim(cb.current.kutu.id);
       },
       onPanResponderTerminate: () => {
         if (hareket.current) cb.current.onBitti();
@@ -84,9 +90,11 @@ export default function Tuval({ ilk, onKaydet }) {
   const [oklar, setOklar] = useState(ilk?.oklar ?? []);
   const [secim, setSecim] = useState(null); // { tip: "kutu" | "ok", id }
   const [baglantiKaynak, setBaglantiKaynak] = useState(null);
+  const [ipucu, setIpucu] = useState("");
+  const alanRef = useRef(null);
+  const alanKonum = useRef({ x: 0, y: 0 });
   const hazir = useRef(false);
 
-  // Her değişiklikten 700 ms sonra kaydet. İlk yüklemede kaydetmez.
   useEffect(() => {
     if (!hazir.current) {
       hazir.current = true;
@@ -100,40 +108,64 @@ export default function Tuval({ ilk, onKaydet }) {
   const secilenKutu = secim?.tip === "kutu" ? kutular.find((k) => k.id === secim.id) : null;
   const secilenOk = secim?.tip === "ok" ? oklar.find((o) => o.id === secim.id) : null;
 
-  const bosaTikla = (e) => {
+  // Tuvalin ekrandaki konumunu ölçer, dokunuş koordinatları buna göre hesaplanır
+  const konumuOlc = () => {
+    alanRef.current?.measureInWindow?.((x, y) => {
+      alanKonum.current = { x, y };
+    });
+  };
+
+  // Tuval alanındaki herhangi bir dokunuş buraya düşer. Kutu üstündeyse kutu kendi olayını alır ve burası çalışmaz.
+  const alanaTikla = (e) => {
+    const { pageX, pageY } = e.nativeEvent;
+    const x = pageX - alanKonum.current.x;
+    const y = pageY - alanKonum.current.y;
+
     if (baglantiKaynak) {
       setBaglantiKaynak(null);
+      setIpucu("");
       return;
     }
-    const { locationX, locationY } = e.nativeEvent;
+    if (secim) {
+      setSecim(null);
+      return;
+    }
+
     const id = uid();
     setKutular((o) => [
       ...o,
       {
         id,
-        x: Math.max(KUTU_W / 2, Math.min(CANVAS_W - KUTU_W / 2, Math.round(locationX))),
-        y: Math.max(KUTU_H / 2, Math.min(CANVAS_H - KUTU_H / 2, Math.round(locationY))),
+        x: sinirla(Math.round(x), KUTU_W / 2, CANVAS_W - KUTU_W / 2),
+        y: sinirla(Math.round(y), KUTU_H / 2, CANVAS_H - KUTU_H / 2),
         metin: "",
       },
     ]);
     setSecim({ tip: "kutu", id });
   };
 
-  const kutuTik = (id) => {
+  const kutuSecimi = (id) => {
     if (baglantiKaynak && baglantiKaynak !== id) {
       const zatenVar = oklar.some((o) => o.from === baglantiKaynak && o.to === id);
       if (!zatenVar) {
         setOklar((o) => [...o, { id: uid(), from: baglantiKaynak, to: id, soru: "" }]);
       }
       setBaglantiKaynak(null);
+      setIpucu("");
       setSecim({ tip: "kutu", id });
       return;
     }
     if (baglantiKaynak === id) {
       setBaglantiKaynak(null);
+      setIpucu("");
       return;
     }
     setSecim({ tip: "kutu", id });
+  };
+
+  const okBaglaBaslat = () => {
+    setBaglantiKaynak(secilenKutu.id);
+    setIpucu("Bağlamak istediğin kutuya dokun. Vazgeçmek için boş alana dokun.");
   };
 
   const kutuHareket = (id, x, y) =>
@@ -142,8 +174,8 @@ export default function Tuval({ ilk, onKaydet }) {
         k.id === id
           ? {
               ...k,
-              x: Math.max(KUTU_W / 2, Math.min(CANVAS_W - KUTU_W / 2, x)),
-              y: Math.max(KUTU_H / 2, Math.min(CANVAS_H - KUTU_H / 2, y)),
+              x: sinirla(x, KUTU_W / 2, CANVAS_W - KUTU_W / 2),
+              y: sinirla(y, KUTU_H / 2, CANVAS_H - KUTU_H / 2),
             }
           : k
       )
@@ -168,15 +200,16 @@ export default function Tuval({ ilk, onKaydet }) {
 
   return (
     <View style={styles.kok}>
-      {baglantiKaynak && (
-        <Text style={styles.ipucu}>
-          Bağlamak istediğin kutuya dokun. Vazgeçmek için boş alana dokun.
-        </Text>
-      )}
+      {!!ipucu && <Text style={styles.ipucuYazi}>{ipucu}</Text>}
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.yatay}>
         <ScrollView showsVerticalScrollIndicator={false}>
-          <Pressable onPress={bosaTikla} style={{ width: CANVAS_W, height: CANVAS_H }}>
+          <Pressable
+            ref={alanRef}
+            onLayout={konumuOlc}
+            onPress={alanaTikla}
+            style={{ width: CANVAS_W, height: CANVAS_H }}
+          >
             <View pointerEvents="none" style={StyleSheet.absoluteFill}>
               <Svg width={CANVAS_W} height={CANVAS_H}>
                 {oklar.map((ok) => {
@@ -227,7 +260,7 @@ export default function Tuval({ ilk, onKaydet }) {
                 kutu={k}
                 secili={secim?.tip === "kutu" && secim.id === k.id}
                 baglantiBekliyor={baglantiKaynak === k.id}
-                onTik={kutuTik}
+                onSecim={kutuSecimi}
                 onHareket={kutuHareket}
                 onBitti={() => {}}
               />
@@ -246,7 +279,7 @@ export default function Tuval({ ilk, onKaydet }) {
             style={styles.girdi}
           />
           <View style={styles.panelButonlar}>
-            <Btn label="Ok bağla" onPress={() => setBaglantiKaynak(secilenKutu.id)} />
+            <Btn label="Ok bağla" onPress={okBaglaBaslat} />
             <Btn label="Kutuyu sil" tehlike onPress={() => kutuSil(secilenKutu.id)} />
           </View>
         </View>
@@ -280,7 +313,7 @@ function Btn({ label, onPress, tehlike }) {
 
 const styles = StyleSheet.create({
   kok: { flex: 1 },
-  ipucu: {
+  ipucuYazi: {
     fontFamily: theme.fonts.yari,
     fontSize: 14,
     color: theme.colors.vurgu,
