@@ -35,7 +35,7 @@ const styles = StyleSheet.create({
   zemin: {
     height: 10,
     borderRadius: 5,
-    backgroundColor: theme.colors.ikincilYumusak,
+    backgroundColor: theme.colors.zeminAlt,
     marginTop: theme.spacing.sm,
     overflow: "hidden",
   },

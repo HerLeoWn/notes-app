@@ -1,5 +1,6 @@
 import { View, Text, Pressable, StyleSheet } from "react-native";
 import { theme } from "@/theme";
+import BosDurum from "@/shared/components/BosDurum";
 
 export default function HareketAkisi({ hareketler, onSil, onTumunuTemizle }) {
   return (
@@ -11,7 +12,7 @@ export default function HareketAkisi({ hareketler, onSil, onTumunuTemizle }) {
       )}
 
       {hareketler.length === 0 ? (
-        <Text style={styles.bos}>Henüz hareket yok. İlk adımı sen at.</Text>
+        <BosDurum metin="Henüz hareket yok. İlk adımı sen at." />
       ) : (
         <View style={styles.liste}>
           {hareketler.map((h) => (
@@ -38,7 +39,6 @@ const styles = StyleSheet.create({
   temizleAlan: { alignSelf: "flex-end", marginTop: theme.spacing.xs },
   temizle: { fontFamily: theme.fonts.yari, fontSize: 13, color: theme.colors.metinSolgun },
   liste: { marginTop: theme.spacing.sm, gap: theme.spacing.sm },
-  bos: { fontFamily: theme.fonts.normal, fontSize: 16, color: theme.colors.metinSolgun, marginTop: theme.spacing.sm },
   satir: { flexDirection: "row", alignItems: "center", gap: theme.spacing.sm },
   nokta: { width: 8, height: 8, borderRadius: 4, backgroundColor: theme.colors.vurgu },
   metin: { flex: 1, fontFamily: theme.fonts.normal, fontSize: 15, color: theme.colors.ikincil },

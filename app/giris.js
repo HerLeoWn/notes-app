@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { View, Text, TextInput, Pressable, StyleSheet } from "react-native";
+import { View, Text, TextInput, Pressable, ActivityIndicator, StyleSheet } from "react-native";
 import { theme } from "@/theme";
 import Sayfa from "@/shared/components/Sayfa";
 import { useKullanici } from "@/shared/kullanici/KullaniciContext";
@@ -12,6 +12,7 @@ export default function Giris() {
   const [sifreTekrar, setSifreTekrar] = useState("");
   const [hata, setHata] = useState("");
   const [yukleniyor, setYukleniyor] = useState(false);
+  const [sifreGorunur, setSifreGorunur] = useState(false);
 
   const kayitModu = mod === "kayit";
 
@@ -58,7 +59,7 @@ export default function Giris() {
           </Pressable>
         </View>
 
-        <Text style={[theme.type.govde, styles.altYazi]}>
+        <Text style={[theme.type.govdeKucuk, styles.altYazi]}>
           {kayitModu
             ? "Adını ve bir şifre belirle. Bu isim bir kez alınır."
             : "Adın ve şifrenle giriş yap."}
@@ -73,14 +74,19 @@ export default function Giris() {
           style={styles.girdi}
         />
 
-        <TextInput
-          value={sifre}
-          onChangeText={setSifre}
-          placeholder="Şifre"
-          placeholderTextColor={theme.colors.metinSolgun}
-          secureTextEntry
-          style={styles.girdi}
-        />
+        <View style={styles.sifreSatir}>
+          <TextInput
+            value={sifre}
+            onChangeText={setSifre}
+            placeholder="Şifre"
+            placeholderTextColor={theme.colors.metinSolgun}
+            secureTextEntry={!sifreGorunur}
+            style={[styles.girdi, { flex: 1 }]}
+          />
+          <Pressable onPress={() => setSifreGorunur((g) => !g)} hitSlop={10} accessibilityRole="button">
+            <Text style={styles.sifreDegeri}>{sifreGorunur ? "Gizle" : "Göster"}</Text>
+          </Pressable>
+        </View>
 
         {kayitModu && (
           <TextInput
@@ -97,14 +103,24 @@ export default function Giris() {
         <Pressable
           onPress={gonder}
           disabled={yukleniyor}
-          style={({ pressed }) => [styles.buton, pressed && { transform: [{ scale: 0.98 }] }]}
+          style={({ pressed }) => [
+            styles.buton,
+            yukleniyor && styles.butonSoluk,
+            pressed && { transform: [{ scale: 0.98 }] },
+          ]}
         >
-          <Text style={styles.butonYazi}>
-            {yukleniyor ? "Bekle…" : kayitModu ? "Hesap oluştur" : "Giriş yap"}
-          </Text>
+          {yukleniyor ? (
+            <ActivityIndicator color="#FFFFFF" />
+          ) : (
+            <Text style={styles.butonYazi}>{kayitModu ? "Hesap oluştur" : "Giriş yap"}</Text>
+          )}
         </Pressable>
 
-        {!!hata && <Text style={styles.hata}>{hata}</Text>}
+        {!!hata && (
+          <Text style={styles.hata} accessibilityRole="text" accessibilityLiveRegion="polite">
+            {hata}
+          </Text>
+        )}
       </View>
     </Sayfa>
   );
@@ -132,16 +148,19 @@ const styles = StyleSheet.create({
   sekmeYaziAktif: { color: "#FFFFFF" },
   altYazi: { color: theme.colors.metinSolgun, marginTop: theme.spacing.sm, marginBottom: theme.spacing.sm },
   girdi: {
-    fontFamily: theme.fonts.yari,
-    fontSize: 18,
+    fontFamily: theme.fonts.normal,
+    fontSize: 16,
     color: theme.colors.ikincil,
     backgroundColor: theme.colors.kart,
     borderRadius: theme.radius.buton,
-    paddingVertical: 15,
-    paddingHorizontal: 20,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
     borderWidth: 1,
     borderColor: theme.colors.sinir,
   },
+  sifreSatir: { flexDirection: "row", gap: theme.spacing.sm, alignItems: "center" },
+  sifreDegeri: { fontFamily: theme.fonts.yari, fontSize: 14, color: theme.colors.metinSolgun, paddingHorizontal: 4 },
+  butonSoluk: { opacity: 0.7 },
   buton: {
     marginTop: theme.spacing.md,
     backgroundColor: theme.colors.vurgu,

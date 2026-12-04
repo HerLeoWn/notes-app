@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { View, Text, TextInput, Pressable, StyleSheet } from "react-native";
-import { router, useFocusEffect } from "expo-router";
+import { useFocusEffect } from "expo-router";
 import { theme } from "@/theme";
 import { api } from "@/services/api";
 import { useToast } from "@/shared/toast/ToastContext";
 import { onayAl } from "@/shared/onayAl";
 import Sayfa from "@/shared/components/Sayfa";
+import CiftSutun from "@/shared/components/CiftSutun";
+import BosDurum from "@/shared/components/BosDurum";
 import CalismaKarti from "@/features/calisma/components/CalismaKarti";
 import { useCalismaCtx } from "@/features/calisma/CalismaContext";
 import HareketAkisi from "@/features/ana-ekran/components/HareketAkisi";
@@ -109,185 +111,187 @@ export default function Aktivite() {
 
   return (
     <Sayfa>
-      <Pressable
-        onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
-        style={styles.geriButon}
-      >
-        <Text style={styles.geri}>← Geri</Text>
-      </Pressable>
-
       <Text style={theme.type.baslik}>Aktivite</Text>
 
-      {/* Arkadaşlar */}
-      <View style={styles.bolum}>
-        <Text style={theme.type.etiket}>Arkadaşlar</Text>
+      <CiftSutun
+        oranSol={3}
+        oranSag={2}
+        sol={
+          <View>
+            {/* Arkadaşlar */}
+            <View style={styles.bolum}>
+              <Text style={theme.type.etiket}>Arkadaşlar</Text>
 
-        {ben && (
-          <View style={styles.kimlik}>
-            <Text style={styles.kimlikEtiket}>Senin ID'n</Text>
-            <Text style={styles.kimlikYazi}>
-              {ben.ad}#{ben.etiket}
-            </Text>
-          </View>
-        )}
-
-        <View style={styles.satir}>
-          <TextInput
-            value={idGirdi}
-            onChangeText={setIdGirdi}
-            onSubmitEditing={istekGonder}
-            placeholder="Ad#1234"
-            placeholderTextColor={theme.colors.metinSolgun}
-            autoCapitalize="none"
-            style={[styles.girdi, { flex: 1, outlineStyle: "none" }]}
-          />
-          <Pressable onPress={istekGonder} style={styles.buton}>
-            <Text style={styles.butonYazi}>İstek gönder</Text>
-          </Pressable>
-        </View>
-
-        {gelen.length > 0 && (
-          <>
-            <Text style={styles.altBaslik}>Sana gelen istekler</Text>
-            {gelen.map((i) => (
-              <View key={i.id} style={styles.kart}>
-                <Text style={styles.kartBaslik}>
-                  {i.ad}#{i.etiket}
-                </Text>
-                <View style={styles.eylemler}>
-                  <Pressable onPress={() => kabulEt(i)} style={styles.kucukButon}>
-                    <Text style={styles.kucukButonYazi}>Kabul et</Text>
-                  </Pressable>
-                  <Pressable onPress={() => reddet(i)} hitSlop={8}>
-                    <Text style={styles.sil}>Reddet</Text>
-                  </Pressable>
+              {ben && (
+                <View style={styles.kimlik}>
+                  <Text style={styles.kimlikEtiket}>Senin ID&apos;n</Text>
+                  <Text style={styles.kimlikYazi}>
+                    {ben.ad}#{ben.etiket}
+                  </Text>
                 </View>
-              </View>
-            ))}
-          </>
-        )}
+              )}
 
-        {giden.length > 0 && (
-          <>
-            <Text style={styles.altBaslik}>Onay bekleyen istekler</Text>
-            {giden.map((i) => (
-              <View key={i.id} style={styles.kart}>
-                <Text style={styles.kartBaslik}>
-                  {i.ad}#{i.etiket}
-                </Text>
-                <Pressable onPress={() => iptal(i)} hitSlop={8}>
-                  <Text style={styles.sil}>İptal</Text>
+              <View style={styles.satir}>
+                <TextInput
+                  value={idGirdi}
+                  onChangeText={setIdGirdi}
+                  onSubmitEditing={istekGonder}
+                  placeholder="Ad#1234"
+                  placeholderTextColor={theme.colors.metinSolgun}
+                  autoCapitalize="none"
+                  style={[styles.girdi, { flex: 1, outlineStyle: "none" }]}
+                />
+                <Pressable onPress={istekGonder} style={styles.buton}>
+                  <Text style={styles.butonYazi}>İstek gönder</Text>
                 </Pressable>
               </View>
-            ))}
-          </>
-        )}
 
-        <Text style={styles.altBaslik}>Arkadaşların</Text>
-        {arkadaslar.length === 0 ? (
-          <Text style={styles.bos}>Henüz arkadaş yok. ID'ni paylaş, onayladığında burada görünür.</Text>
-        ) : (
-          arkadaslar.map((a) => (
-            <View key={a.id} style={styles.kart}>
-              <Text style={styles.kartBaslik}>
-                {a.ad}#{a.etiket}
-              </Text>
-              <Pressable onPress={() => arkadasSil(a)} hitSlop={8}>
-                <Text style={styles.sil}>Çıkar</Text>
-              </Pressable>
+              {gelen.length > 0 && (
+                <>
+                  <Text style={styles.altBaslik}>Sana gelen istekler</Text>
+                  {gelen.map((i) => (
+                    <View key={i.id} style={styles.kart}>
+                      <Text style={styles.kartBaslik}>
+                        {i.ad}#{i.etiket}
+                      </Text>
+                      <View style={styles.eylemler}>
+                        <Pressable onPress={() => kabulEt(i)} style={styles.kucukButon}>
+                          <Text style={styles.kucukButonYazi}>Kabul et</Text>
+                        </Pressable>
+                        <Pressable onPress={() => reddet(i)} hitSlop={8}>
+                          <Text style={styles.sil}>Reddet</Text>
+                        </Pressable>
+                      </View>
+                    </View>
+                  ))}
+                </>
+              )}
+
+              {giden.length > 0 && (
+                <>
+                  <Text style={styles.altBaslik}>Onay bekleyen istekler</Text>
+                  {giden.map((i) => (
+                    <View key={i.id} style={styles.kart}>
+                      <Text style={styles.kartBaslik}>
+                        {i.ad}#{i.etiket}
+                      </Text>
+                      <Pressable onPress={() => iptal(i)} hitSlop={8}>
+                        <Text style={styles.sil}>İptal</Text>
+                      </Pressable>
+                    </View>
+                  ))}
+                </>
+              )}
+
+              <Text style={styles.altBaslik}>Arkadaşların</Text>
+              {arkadaslar.length === 0 ? (
+                <BosDurum metin="Henüz arkadaş yok. ID'ni paylaş, onayladığında burada görünür." />
+              ) : (
+                arkadaslar.map((a) => (
+                  <View key={a.id} style={styles.kart}>
+                    <Text style={styles.kartBaslik}>
+                      {a.ad}#{a.etiket}
+                    </Text>
+                    <Pressable onPress={() => arkadasSil(a)} hitSlop={8}>
+                      <Text style={styles.sil}>Çıkar</Text>
+                    </Pressable>
+                  </View>
+                ))
+              )}
             </View>
-          ))
-        )}
-      </View>
 
-      {/* Çalışma */}
-      <View style={styles.bolum}>
-        <Text style={theme.type.etiket}>Çalışma</Text>
-        {calisma && (
-          <CalismaKarti
-            durum={calisma.durum}
-            benimBitirdi={calisma.benimBitirdi}
-            onBaslat={calisma.baslat}
-            onKatil={calisma.katil}
-            onBitir={calisma.bitir}
-            onKisiselBaslat={calisma.kisiselBaslat}
-          />
-        )}
-      </View>
-
-      {/* Ortak geçmiş */}
-      <View style={styles.bolum}>
-        <View style={styles.baslikSatir}>
-          <Text style={theme.type.etiket}>Ortak geçmiş</Text>
-          {gecmis.length > 0 && (
-            <Pressable onPress={gecmisTemizle} hitSlop={8}>
-              <Text style={styles.sil}>Tümünü sil</Text>
-            </Pressable>
-          )}
-        </View>
-
-        {gecmis.length === 0 ? (
-          <Text style={styles.bos}>Henüz tamamlanmış bir ortak çalışma yok.</Text>
-        ) : (
-          gecmis.map((o) => (
-            <View key={o.id} style={styles.kart}>
-              <View style={{ flex: 1, gap: 4 }}>
-                <Text style={styles.kartBaslik}>
-                  {gunYazi(o.baslangic)} · {saatYazi(o.baslangic)} – {saatYazi(o.bitis)}
-                </Text>
-                {o.kisiler.map((k) => (
-                  <Text key={k.kullanici_id} style={styles.satirYazi}>
-                    {k.ad}: {k.konu} konu · {k.notsayisi} özet
-                  </Text>
-                ))}
+            {/* Ortak geçmiş */}
+            <View style={styles.bolum}>
+              <View style={styles.baslikSatir}>
+                <Text style={theme.type.etiket}>Ortak geçmiş</Text>
+                {gecmis.length > 0 && (
+                  <Pressable onPress={gecmisTemizle} hitSlop={8}>
+                    <Text style={styles.sil}>Tümünü sil</Text>
+                  </Pressable>
+                )}
               </View>
-              <Pressable onPress={() => gecmisSil(o)} hitSlop={8}>
-                <Text style={styles.sil}>Sil</Text>
-              </Pressable>
-            </View>
-          ))
-        )}
-      </View>
 
-      {/* Benim çalışmam: yalnızca sana görünür */}
-      <View style={styles.bolum}>
-        <Text style={theme.type.etiket}>Benim çalışmam</Text>
-        {kisisel.length === 0 ? (
-          <Text style={styles.bos}>Henüz kişisel bir kayıt yok.</Text>
-        ) : (
-          Object.entries(gunlere).map(([gun, liste]) => (
-            <View key={gun} style={styles.kart}>
-              <View style={{ flex: 1, gap: 4 }}>
-                <Text style={styles.kartBaslik}>{gun}</Text>
-                {liste.map((o) => (
-                  <Text key={o.id} style={styles.satirYazi}>
-                    {o.tip === "konu"
-                      ? `${o.ders} · ${o.konu} tamamlandı`
-                      : `${o.not_baslik ?? "Not"} notu eklendi`}
-                  </Text>
-                ))}
-              </View>
+              {gecmis.length === 0 ? (
+                <BosDurum metin="Henüz tamamlanmış bir ortak çalışma yok." />
+              ) : (
+                gecmis.map((o) => (
+                  <View key={o.id} style={styles.kart}>
+                    <View style={{ flex: 1, gap: 4 }}>
+                      <Text style={styles.kartBaslik}>
+                        {gunYazi(o.baslangic)} · {saatYazi(o.baslangic)} – {saatYazi(o.bitis)}
+                      </Text>
+                      {o.kisiler.map((k) => (
+                        <Text key={k.kullanici_id} style={styles.satirYazi}>
+                          {k.ad}: {k.konu} konu · {k.notsayisi} özet
+                        </Text>
+                      ))}
+                    </View>
+                    <Pressable onPress={() => gecmisSil(o)} hitSlop={8}>
+                      <Text style={styles.sil}>Sil</Text>
+                    </Pressable>
+                  </View>
+                ))
+              )}
             </View>
-          ))
-        )}
-      </View>
+          </View>
+        }
+        sag={
+          <View>
+            {/* Çalışma */}
+            <View style={styles.bolum}>
+              <Text style={theme.type.etiket}>Çalışma</Text>
+              {calisma && (
+                <CalismaKarti
+                  durum={calisma.durum}
+                  benimBitirdi={calisma.benimBitirdi}
+                  onBaslat={calisma.baslat}
+                  onKatil={calisma.katil}
+                  onBitir={calisma.bitir}
+                  onKisiselBaslat={calisma.kisiselBaslat}
+                />
+              )}
+            </View>
 
-      {/* Son hareketler */}
-      <View style={styles.bolum}>
-        <Text style={theme.type.etiket}>Son hareketler</Text>
-        <HareketAkisi
-          hareketler={hareketler}
-          onSil={hareketSil}
-          onTumunuTemizle={hareketleriTemizle}
-        />
-      </View>
+            {/* Benim çalışmam: yalnızca sana görünür */}
+            <View style={styles.bolum}>
+              <Text style={theme.type.etiket}>Benim çalışmam</Text>
+              {kisisel.length === 0 ? (
+                <BosDurum metin="Henüz kişisel bir kayıt yok." />
+              ) : (
+                Object.entries(gunlere).map(([gun, liste]) => (
+                  <View key={gun} style={styles.kart}>
+                    <View style={{ flex: 1, gap: 4 }}>
+                      <Text style={styles.kartBaslik}>{gun}</Text>
+                      {liste.map((o) => (
+                        <Text key={o.id} style={styles.satirYazi}>
+                          {o.tip === "konu"
+                            ? `${o.ders} · ${o.konu} tamamlandı`
+                            : `${o.not_baslik ?? "Not"} notu eklendi`}
+                        </Text>
+                      ))}
+                    </View>
+                  </View>
+                ))
+              )}
+            </View>
+
+            {/* Son hareketler */}
+            <View style={styles.bolum}>
+              <Text style={theme.type.etiket}>Son hareketler</Text>
+              <HareketAkisi
+                hareketler={hareketler}
+                onSil={hareketSil}
+                onTumunuTemizle={hareketleriTemizle}
+              />
+            </View>
+          </View>
+        }
+      />
     </Sayfa>
   );
 }
 
 const styles = StyleSheet.create({
-  geriButon: { alignSelf: "flex-start", marginBottom: theme.spacing.md },
-  geri: { fontFamily: theme.fonts.yari, fontSize: 16, color: theme.colors.metinSolgun },
   bolum: { marginTop: theme.spacing.xl, gap: theme.spacing.sm },
   baslikSatir: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   altBaslik: {
@@ -296,7 +300,6 @@ const styles = StyleSheet.create({
     color: theme.colors.metinSolgun,
     marginTop: theme.spacing.sm,
   },
-  bos: { fontFamily: theme.fonts.normal, fontSize: 15, color: theme.colors.metinSolgun },
   kimlik: {
     backgroundColor: theme.colors.kart,
     borderRadius: theme.radius.buton,

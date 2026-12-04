@@ -6,6 +6,7 @@ import { api } from "@/services/api";
 import { useToast } from "@/shared/toast/ToastContext";
 import { onayAl } from "@/shared/onayAl";
 import Sayfa from "@/shared/components/Sayfa";
+import CiftSutun from "@/shared/components/CiftSutun";
 import SinavCizgisi from "@/features/dersler/components/SinavCizgisi";
 import DersEkleFormu from "@/features/dersler/components/DersEkleFormu";
 import { sinaviKalanGun, aciliyet } from "@/features/dersler/utils";
@@ -71,116 +72,122 @@ export default function Dersler() {
   const sinavaDersEkle = (sinavId) => (grup, metin) =>
     islem(() => api.topluDersEkle(sinavId, grup, metin), "Dersler eklendi");
 
-  const geri = () => (router.canGoBack() ? router.back() : router.replace("/"));
   const serbestDersler = veri.dersler.filter((d) => !d.sinav_id);
 
   return (
     <Sayfa>
-      <Pressable onPress={geri} style={styles.geriButon}>
-        <Text style={styles.geri}>← Geri</Text>
-      </Pressable>
-
       <Text style={theme.type.baslik}>Derslerim</Text>
 
-      <View style={styles.bolum}>
-        <SinavCizgisi sinavlar={veri.sinavlar} />
-      </View>
-
-      <View style={styles.bolum}>
-        <Text style={theme.type.altBaslik}>Yeni sınav ekle</Text>
-        <View style={styles.kart}>
-          <TextInput
-            value={sinavAd}
-            onChangeText={setSinavAd}
-            placeholder="Örn. Anadolu Üniversitesi Sınavı"
-            placeholderTextColor={theme.colors.metinSolgun}
-            style={styles.girdi}
-          />
-          <TextInput
-            value={sinavTarih}
-            onChangeText={setSinavTarih}
-            placeholder="Tarih: 2027-06-20 (bilmiyorsan boş bırak)"
-            placeholderTextColor={theme.colors.metinSolgun}
-            style={[styles.girdi, { marginTop: theme.spacing.sm }]}
-          />
-          <Pressable onPress={sinavEkle} style={[styles.buton, { marginTop: theme.spacing.sm }]}>
-            <Text style={styles.butonYazi}>Sınavı ekle</Text>
-          </Pressable>
-        </View>
-      </View>
-
-      {veri.sinavlar.map((s) => {
-        const kalan = sinaviKalanGun(s.tarih);
-        const a = aciliyet(kalan);
-        const dersler = veri.dersler.filter((d) => d.sinav_id === s.id);
-        const gruplar = [...new Set(dersler.map((d) => d.grup))];
-
-        const kalanYazi =
-          kalan === null
-            ? "Tarih girilmedi"
-            : kalan < 0
-            ? "Sınav tarihi geçti"
-            : kalan === 0
-            ? "Bugün"
-            : `${kalan} gün kaldı`;
-
-        return (
-          <View key={s.id} style={styles.bolum}>
-            <View style={styles.sinavBaslik}>
-              <View style={{ flex: 1 }}>
-                <Text style={theme.type.altBaslik}>{s.ad}</Text>
-                <Text style={[styles.soluk, a === "acil" && styles.acilYazi]}>{kalanYazi}</Text>
-              </View>
-              <Pressable onPress={() => sinavSil(s)} hitSlop={10}>
-                <Text style={styles.sil}>Sil</Text>
-              </Pressable>
+      <CiftSutun
+        oranSol={3}
+        oranSag={2}
+        sol={
+          <View>
+            <View style={styles.bolum}>
+              <SinavCizgisi sinavlar={veri.sinavlar} />
             </View>
 
-            <DersEkleFormu mevcutGruplar={gruplar} onEkle={sinavaDersEkle(s.id)} />
-
-            {gruplar.map((g) => (
-              <View key={g} style={{ marginTop: theme.spacing.md }}>
-                <Text style={theme.type.etiket}>{g}</Text>
-                {dersler
-                  .filter((d) => d.grup === g)
-                  .map((d) => (
-                    <DersKarti
-                      key={d.id}
-                      ders={d}
-                      onAc={() => router.push(`/dersler/${d.id}`)}
-                      onSil={() => dersSil(d)}
-                    />
-                  ))}
+            <View style={styles.bolum}>
+              <Text style={theme.type.altBaslik}>Yeni sınav ekle</Text>
+              <View style={styles.kart}>
+                <TextInput
+                  value={sinavAd}
+                  onChangeText={setSinavAd}
+                  placeholder="Örn. Anadolu Üniversitesi Sınavı"
+                  placeholderTextColor={theme.colors.metinSolgun}
+                  style={styles.girdi}
+                />
+                <TextInput
+                  value={sinavTarih}
+                  onChangeText={setSinavTarih}
+                  placeholder="Tarih: 2027-06-20 (bilmiyorsan boş bırak)"
+                  placeholderTextColor={theme.colors.metinSolgun}
+                  style={[styles.girdi, { marginTop: theme.spacing.sm }]}
+                />
+                <Pressable onPress={sinavEkle} style={[styles.buton, { marginTop: theme.spacing.sm }]}>
+                  <Text style={styles.butonYazi}>Sınavı ekle</Text>
+                </Pressable>
               </View>
-            ))}
-          </View>
-        );
-      })}
+            </View>
 
-      <View style={styles.bolum}>
-        <Text style={theme.type.altBaslik}>Serbest dersler</Text>
-        {serbestDersler.map((d) => (
-          <DersKarti
-            key={d.id}
-            ders={d}
-            onAc={() => router.push(`/dersler/${d.id}`)}
-            onSil={() => dersSil(d)}
-          />
-        ))}
-        <View style={[styles.kart, styles.satir]}>
-          <TextInput
-            value={serbestAd}
-            onChangeText={setSerbestAd}
-            onSubmitEditing={serbestEkle}
-            placeholder="Yeni ders adı"
-            placeholderTextColor={theme.colors.metinSolgun}
-            style={[styles.girdi, { flex: 1, marginTop: 0 }]}
-          />
-          <Pressable onPress={serbestEkle} style={styles.butonKucuk}>
-            <Text style={styles.butonYazi}>Ekle</Text>
-          </Pressable>
-        </View>
-      </View>
+            {veri.sinavlar.map((s) => {
+              const kalan = sinaviKalanGun(s.tarih);
+              const a = aciliyet(kalan);
+              const dersler = veri.dersler.filter((d) => d.sinav_id === s.id);
+              const gruplar = [...new Set(dersler.map((d) => d.grup))];
+
+              const kalanYazi =
+                kalan === null
+                  ? "Tarih girilmedi"
+                  : kalan < 0
+                  ? "Sınav tarihi geçti"
+                  : kalan === 0
+                  ? "Bugün"
+                  : `${kalan} gün kaldı`;
+
+              return (
+                <View key={s.id} style={styles.bolum}>
+                  <View style={styles.sinavBaslik}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={theme.type.altBaslik}>{s.ad}</Text>
+                      <Text style={[styles.soluk, a === "acil" && styles.acilYazi]}>{kalanYazi}</Text>
+                    </View>
+                    <Pressable onPress={() => sinavSil(s)} hitSlop={10}>
+                      <Text style={styles.sil}>Sil</Text>
+                    </Pressable>
+                  </View>
+
+                  <DersEkleFormu mevcutGruplar={gruplar} onEkle={sinavaDersEkle(s.id)} />
+
+                  {gruplar.map((g) => (
+                    <View key={g} style={{ marginTop: theme.spacing.md }}>
+                      <Text style={theme.type.etiket}>{g}</Text>
+                      {dersler
+                        .filter((d) => d.grup === g)
+                        .map((d) => (
+                          <DersKarti
+                            key={d.id}
+                            ders={d}
+                            onAc={() => router.push(`/dersler/${d.id}`)}
+                            onSil={() => dersSil(d)}
+                          />
+                        ))}
+                    </View>
+                  ))}
+                </View>
+              );
+            })}
+          </View>
+        }
+        sag={
+          <View>
+            <View style={styles.bolum}>
+              <Text style={theme.type.altBaslik}>Serbest dersler</Text>
+              {serbestDersler.map((d) => (
+                <DersKarti
+                  key={d.id}
+                  ders={d}
+                  onAc={() => router.push(`/dersler/${d.id}`)}
+                  onSil={() => dersSil(d)}
+                />
+              ))}
+              <View style={[styles.kart, styles.satir]}>
+                <TextInput
+                  value={serbestAd}
+                  onChangeText={setSerbestAd}
+                  onSubmitEditing={serbestEkle}
+                  placeholder="Yeni ders adı"
+                  placeholderTextColor={theme.colors.metinSolgun}
+                  style={[styles.girdi, { flex: 1, marginTop: 0 }]}
+                />
+                <Pressable onPress={serbestEkle} style={styles.butonKucuk}>
+                  <Text style={styles.butonYazi}>Ekle</Text>
+                </Pressable>
+              </View>
+            </View>
+          </View>
+        }
+      />
     </Sayfa>
   );
 }
@@ -202,8 +209,6 @@ function DersKarti({ ders, onAc, onSil }) {
 }
 
 const styles = StyleSheet.create({
-  geriButon: { alignSelf: "flex-start", marginBottom: theme.spacing.md },
-  geri: { fontFamily: theme.fonts.yari, fontSize: 16, color: theme.colors.metinSolgun },
   bolum: { marginTop: theme.spacing.xl },
   soluk: { fontFamily: theme.fonts.normal, fontSize: 15, color: theme.colors.metinSolgun, marginTop: 2 },
   acilYazi: { color: theme.colors.vurgu, fontFamily: theme.fonts.yari },

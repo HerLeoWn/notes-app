@@ -79,7 +79,7 @@ export default function OzetPaneli({ odaId, onKapat }) {
 const styles = StyleSheet.create({
   perde: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(45, 42, 90, 0.35)",
+    backgroundColor: "rgba(45, 40, 35, 0.45)",
     alignItems: "center",
     justifyContent: "center",
     padding: theme.spacing.md,
@@ -113,7 +113,7 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 8,
     borderRadius: 4,
-    backgroundColor: theme.colors.ikincilYumusak,
+    backgroundColor: theme.colors.zeminAlt,
     overflow: "hidden",
   },
   cubukDolu: { height: "100%", backgroundColor: theme.colors.vurgu, borderRadius: 4 },

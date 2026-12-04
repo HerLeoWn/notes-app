@@ -12,6 +12,8 @@ import { ArchivoBlack_400Regular } from "@expo-google-fonts/archivo-black";
 import { theme } from "@/theme";
 import { KullaniciProvider, useKullanici } from "@/shared/kullanici/KullaniciContext";
 import { ToastProvider } from "@/shared/toast/ToastContext";
+import OnayModal from "@/shared/components/OnayModal";
+import OdakEriti from "@/shared/eri/OdakEriti";
 import { CalismaProvider, useCalismaCtx } from "@/features/calisma/CalismaContext";
 import UstMenu from "@/shared/components/UstMenu";
 import OzetPaneli from "@/features/calisma/components/OzetPaneli";
@@ -45,11 +47,12 @@ function Kabuk() {
   if (yukleniyor) return <Yukleniyor />;
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.colors.zemin }}>
+    <View style={{ flex: 1, backgroundColor: theme.colors.zemin }} className="rnw-focus-eri">
       <UstMenu />
       <View style={{ flex: 1 }}>
         <Slot />
       </View>
+      <OnayModal />
       {kullanici && calisma?.panelOdaId && (
         <OzetPaneli odaId={calisma.panelOdaId} onKapat={calisma.panelKapat} />
       )}
@@ -75,6 +78,7 @@ export default function RootLayout() {
       <ToastProvider>
         <CalismaProvider>
           <StatusBar style="dark" />
+          <OdakEriti />
           <Kabuk />
         </CalismaProvider>
       </ToastProvider>

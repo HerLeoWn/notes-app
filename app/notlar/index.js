@@ -6,6 +6,7 @@ import { api } from "@/services/api";
 import { useToast } from "@/shared/toast/ToastContext";
 import { onayAl } from "@/shared/onayAl";
 import Sayfa from "@/shared/components/Sayfa";
+import BosDurum from "@/shared/components/BosDurum";
 
 export default function Notlarim() {
   const toast = useToast();
@@ -41,14 +42,9 @@ export default function Notlarim() {
     }
   };
 
-  const geri = () => (router.canGoBack() ? router.back() : router.replace("/"));
-
   return (
     <Sayfa>
       <View style={styles.ust}>
-        <Pressable onPress={geri}>
-          <Text style={styles.geri}>← Geri</Text>
-        </Pressable>
         <Pressable onPress={yeniNot} style={styles.buton}>
           <Text style={styles.butonYazi}>+ Yeni not</Text>
         </Pressable>
@@ -57,13 +53,12 @@ export default function Notlarim() {
       <Text style={theme.type.baslik}>Notlarım</Text>
 
       {notlar.length === 0 ? (
-        <View style={styles.bosKutu}>
-            <Text style={styles.bos}>Henüz not yok. Bir not açıp tuvalde düşünmeye başla.</Text>
-            <Pressable onPress={yeniNot} style={styles.bosButon}>
-            <Text style={styles.bosButonYazi}>İlk notunu oluştur</Text>
-            </Pressable>
-        </View>
-        ) : (
+        <BosDurum
+          metin="Henüz not yok. Bir not açıp tuvalde düşünmeye başla."
+          aksiyonMetni="İlk notunu oluştur"
+          onAksiyon={yeniNot}
+        />
+      ) : (
         <View style={styles.liste}>
           {notlar.map((n) => (
             <View key={n.id} style={styles.kart}>
@@ -93,11 +88,10 @@ export default function Notlarim() {
 const styles = StyleSheet.create({
   ust: {
     flexDirection: "row",
-    justifyContent: "space-between",
+    justifyContent: "flex-end",
     alignItems: "center",
     marginBottom: theme.spacing.md,
   },
-  geri: { fontFamily: theme.fonts.yari, fontSize: 16, color: theme.colors.metinSolgun },
   buton: {
     backgroundColor: theme.colors.vurgu,
     borderRadius: 999,
@@ -105,25 +99,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   butonYazi: { fontFamily: theme.fonts.kalin, fontSize: 15, color: "#FFFFFF" },
-    bos: { fontFamily: theme.fonts.normal, fontSize: 15, color: theme.colors.metinSolgun },
-    bosKutu: {
-    marginTop: theme.spacing.md,
-    backgroundColor: theme.colors.kart,
-    borderRadius: theme.radius.kart,
-    padding: theme.spacing.lg,
-    borderWidth: 1,
-    borderColor: theme.colors.sinir,
-    gap: theme.spacing.sm,
-    alignItems: "flex-start",
-    },
-    bosButon: {
-    backgroundColor: theme.colors.vurgu,
-    borderRadius: 999,
-    paddingVertical: 10,
-    paddingHorizontal: 18,
-    },
-    bosButonYazi: { fontFamily: theme.fonts.kalin, fontSize: 14, color: "#FFFFFF" },
-    liste: { marginTop: theme.spacing.md, gap: theme.spacing.sm },
+  liste: { marginTop: theme.spacing.md, gap: theme.spacing.sm },
     kart: {
     flexDirection: "row",
     alignItems: "center",

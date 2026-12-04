@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { View, Text, TextInput, Pressable, StyleSheet } from "react-native";
 import { theme } from "@/theme";
+import BosDurum from "@/shared/components/BosDurum";
 
 export default function GorevListesi({ gorevler, onEkle, onDurum, onSil }) {
   const [metin, setMetin] = useState("");
@@ -28,7 +29,7 @@ export default function GorevListesi({ gorevler, onEkle, onDurum, onSil }) {
       </View>
 
       {gorevler.length === 0 ? (
-        <Text style={styles.bos}>Bugün için henüz görev yok.</Text>
+        <BosDurum metin="Bugün için henüz görev yok." />
       ) : (
         gorevler.map((g) => (
           <View key={g.id} style={styles.satir}>
@@ -72,7 +73,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   ekleYazi: { fontFamily: theme.fonts.kalin, fontSize: 16, color: "#FFFFFF" },
-  bos: { fontFamily: theme.fonts.normal, fontSize: 16, color: theme.colors.metinSolgun, marginTop: theme.spacing.md },
   satir: {
     flexDirection: "row",
     alignItems: "center",
