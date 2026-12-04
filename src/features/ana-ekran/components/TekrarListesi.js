@@ -1,9 +1,16 @@
 import { View, Text, Pressable, StyleSheet } from "react-native";
 import { theme } from "@/theme";
 
-export default function TekrarListesi({ tekrarlar, onTamam }) {
+export default function TekrarListesi({ tekrarlar, onTamam, onBosTikla }) {
   if (tekrarlar.length === 0) {
-    return <Text style={styles.bos}>Bugün tekrar yok. Konuları tamamladıkça burada görünecek.</Text>;
+    return (
+      <View style={styles.bosKutu}>
+        <Text style={styles.bos}>Bugün tekrar yok. Konuları tamamladıkça burada görünecek.</Text>
+        <Pressable onPress={onBosTikla} style={styles.bosButon}>
+          <Text style={styles.bosButonYazi}>Derslerime git</Text>
+        </Pressable>
+      </View>
+    );
   }
 
   return (
@@ -26,7 +33,24 @@ export default function TekrarListesi({ tekrarlar, onTamam }) {
 }
 
 const styles = StyleSheet.create({
-  bos: { fontFamily: theme.fonts.normal, fontSize: 15, color: theme.colors.metinSolgun, marginTop: theme.spacing.sm },
+  bosKutu: {
+    marginTop: theme.spacing.sm,
+    backgroundColor: theme.colors.kart,
+    borderRadius: theme.radius.buton,
+    padding: theme.spacing.md,
+    borderWidth: 1,
+    borderColor: theme.colors.sinir,
+    gap: theme.spacing.sm,
+    alignItems: "flex-start",
+  },
+  bos: { fontFamily: theme.fonts.normal, fontSize: 15, color: theme.colors.metinSolgun },
+  bosButon: {
+    backgroundColor: theme.colors.vurgu,
+    borderRadius: 999,
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+  },
+  bosButonYazi: { fontFamily: theme.fonts.kalin, fontSize: 14, color: "#FFFFFF" },
   liste: { marginTop: theme.spacing.sm, gap: theme.spacing.sm },
   satir: {
     flexDirection: "row",

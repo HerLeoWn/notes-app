@@ -11,7 +11,6 @@ import {
 import Svg, { Line, Polygon } from "react-native-svg";
 import { theme } from "@/theme";
 
-const KAYIT_GECIKME = 700;
 const KUTU_W = 170;
 const KUTU_H = 64;
 const CANVAS_W = 1600;
@@ -25,14 +24,6 @@ const BASLANGIC_VP = { x: 40, y: 40, s: 1 };
 const uid = () => Math.random().toString(36).slice(2, 10);
 const sinirla = (v, min, max) => Math.max(min, Math.min(max, v));
 const dunyaya = (p, v) => ({ x: (p.x - v.x) / v.s, y: (p.y - v.y) / v.s });
-
-const DURUM_YAZI = {
-  hazir: "",
-  bekliyor: "Değişiklik var",
-  kaydediliyor: "Kaydediliyor…",
-  kaydedildi: "Kaydedildi",
-  hata: "Kaydedilemedi",
-};
 
 function okNoktalari(a, b, genislik) {
   const yarim = genislik / 2;
@@ -53,7 +44,7 @@ function okNoktalari(a, b, genislik) {
   };
 }
 
-// Kutu kendi dokunuşunu tüketir. Kaydırma modundayken (Space ya da Alt) sürüklenmez.
+// Kutu kendi dokunuşunu tüketir. Kaydırma modunda sürüklenmez, dokunuş tuvale geçer.
 function Kutu({ kutu, ekran, olcek, secili, baglantiBekliyor, kaydirmaModu, onSecim, onHareket }) {
   const cb = useRef({});
   cb.current = { kutu, olcek, kaydirmaModu, onSecim, onHareket };
@@ -93,17 +84,15 @@ function Kutu({ kutu, ekran, olcek, secili, baglantiBekliyor, kaydirmaModu, onSe
       {...handlers.panHandlers}
       style={[
         styles.kutu,
-        {
-          left: ekran.sx - w / 2,
-          top: ekran.sy - h / 2,
-          width: w,
-          minHeight: h,
-        },
+        { left: ekran.sx - w / 2, top: ekran.sy - h / 2, width: w, minHeight: h },
         secili && styles.kutuSecili,
         baglantiBekliyor && styles.kutuBaglanti,
       ]}
     >
+      {/* Metin seçilemez: uzun basınca sistem menüsü (çeviri, kopyala) açılmaz */}
       <Text
+        selectable={false}
+        suppressHighlighting
         style={[
           styles.kutuMetin,
           { fontSize: sinirla(15 * olcek, 10, 18) },
@@ -117,12 +106,11 @@ function Kutu({ kutu, ekran, olcek, secili, baglantiBekliyor, kaydirmaModu, onSe
   );
 }
 
-export default function Tuval({ ilk, onKaydet }) {
+export default function Tuval({ ilk, onDegisti }) {
   const [kutular, setKutular] = useState(ilk?.kutular ?? []);
   const [oklar, setOklar] = useState(ilk?.oklar ?? []);
   const [secim, setSecim] = useState(null);
   const [baglantiKaynak, setBaglantiKaynak] = useState(null);
-  const [kaydetDurum, setKaydetDurum] = useState("hazir");
   const [vp, setVpState] = useState(BASLANGIC_VP);
   const [boyut, setBoyut] = useState({ w: 0, h: 0 });
   const [tus, setTus] = useState({ bosluk: false, alt: false });
@@ -133,7 +121,6 @@ export default function Tuval({ ilk, onKaydet }) {
   const kapRef = useRef(null);
   const kapSayfa = useRef({ x: 0, y: 0 });
   const hazir = useRef(false);
-  const kaydetRef = useRef(null);
   const guncel = useRef({});
   const basla = useRef({ x: 0, y: 0 });
   const baslaVp = useRef(BASLANGIC_VP);
@@ -145,7 +132,15 @@ export default function Tuval({ ilk, onKaydet }) {
   const bosluk = useRef(false);
   const alt = useRef(false);
 
-  // Ofseti ve ölçeği sınırlar. Tuval tamamen ekrandan kaybolmasın diye.
+  // Kaydetme sayfanın sorumluluğunda. Tuval yalnızca değişikliği bildirir.
+  useEffect(() => {
+    if (!hazir.current) {
+      hazir.current = true;
+      return;
+    }
+    onDegisti?.({ kutular, oklar });
+  }, [kutular, oklar]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const vpSinirla = (v) => {
     const s = sinirla(v.s, MIN_OLCEK, MAX_OLCEK);
     const { w, h } = boyutRef.current;
@@ -164,30 +159,7 @@ export default function Tuval({ ilk, onKaydet }) {
     setVpState(c);
   };
 
-  const kaydetElle = async () => {
-    setKaydetDurum("kaydediliyor");
-    try {
-      await onKaydet({ kutular, oklar });
-      setKaydetDurum("kaydedildi");
-    } catch {
-      setKaydetDurum("hata");
-    }
-  };
-  kaydetRef.current = kaydetElle;
-
-  useEffect(() => {
-    if (!hazir.current) {
-      hazir.current = true;
-      return;
-    }
-    setKaydetDurum("bekliyor");
-    const zamanlayici = setTimeout(() => {
-      kaydetRef.current?.();
-    }, KAYIT_GECIKME);
-    return () => clearTimeout(zamanlayici);
-  }, [kutular, oklar]);
-
-  // Web: Space ve Alt tuşlarını dinler. Metin alanına yazarken devreye girmez.
+  // Web: Space ve Alt tuşlarını dinler. Metin alanına yazarken devre dışı kalır.
   useEffect(() => {
     if (!WEB) return;
     const metinAlaninda = (e) =>
@@ -237,8 +209,7 @@ export default function Tuval({ ilk, onKaydet }) {
     if (!WEB) return;
     const tekerlek = (e) => {
       if (!e.altKey) return;
-      const kap = kapRef.current;
-      const r = kap?.getBoundingClientRect?.();
+      const r = kapRef.current?.getBoundingClientRect?.();
       if (!r) return;
       const x = e.clientX - r.left;
       const y = e.clientY - r.top;
@@ -286,7 +257,7 @@ export default function Tuval({ ilk, onKaydet }) {
     setSecim({ tip: "kutu", id });
   };
 
-  // Tuvalin boş alanındaki tüm jestler: tıklama, basılı tutup kaydırma, iki parmak, Space/Alt
+  // Tuvalin boş alanındaki jestler: tıklama, basılı tutup kaydırma, iki parmak, Space/Alt
   const alan = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
@@ -313,7 +284,6 @@ export default function Tuval({ ilk, onKaydet }) {
       onPanResponderMove: (e, g) => {
         const dokunmalar = e.nativeEvent.touches;
 
-        // İki parmak: yakınlaştırma ve birlikte kaydırma
         if (dokunmalar && dokunmalar.length >= 2) {
           clearTimeout(basmaZamanlayici.current);
           const [a, b] = dokunmalar;
@@ -343,7 +313,6 @@ export default function Tuval({ ilk, onKaydet }) {
         if (Math.abs(g.dx) + Math.abs(g.dy) > 6) hareketEtti.current = true;
         if (!hareketEtti.current) return;
 
-        // Web: Space basılıyken sürükleyince kaydır
         if (WEB && bosluk.current) {
           setSurukleniyor(true);
           setVp({
@@ -354,7 +323,6 @@ export default function Tuval({ ilk, onKaydet }) {
           return;
         }
 
-        // Mobil: basılı tutup sürükleyince kaydır
         if (!WEB && panModu.current) {
           setVp({
             ...baslaVp.current,
@@ -364,7 +332,6 @@ export default function Tuval({ ilk, onKaydet }) {
           return;
         }
 
-        // Web: Alt basılıyken yukarı/aşağı sürükleyince yakınlaştır
         if (WEB && alt.current) {
           const d = dunyaya(basla.current, baslaVp.current);
           const s = baslaVp.current.s * Math.exp(-g.dy * 0.004);
@@ -373,8 +340,7 @@ export default function Tuval({ ilk, onKaydet }) {
       },
       onPanResponderRelease: () => {
         clearTimeout(basmaZamanlayici.current);
-        const tapMi =
-          !hareketEtti.current && !pinch.current && !uzunBasildi.current;
+        const tapMi = !hareketEtti.current && !pinch.current && !uzunBasildi.current;
         if (tapMi) alanaTikla(basla.current);
         panModu.current = false;
         pinch.current = null;
@@ -399,6 +365,7 @@ export default function Tuval({ ilk, onKaydet }) {
     setVp({ s, x: mx - d.x * s, y: my - d.y * s });
   };
 
+  const harita = Object.fromEntries(kutular.map((k) => [k.id, k]));
   const secilenKutu = secim?.tip === "kutu" ? kutular.find((k) => k.id === secim.id) : null;
   const secilenOk = secim?.tip === "ok" ? oklar.find((o) => o.id === secim.id) : null;
 
@@ -457,7 +424,9 @@ export default function Tuval({ ilk, onKaydet }) {
   };
 
   const ekranaCevir = (k) => ({ sx: vp.x + k.x * vp.s, sy: vp.y + k.y * vp.s });
-  const ekranHarita = Object.fromEntries(kutular.map((k) => [k.id, { ...k, ...ekranaCevir(k) }]));
+  const ekranHarita = Object.fromEntries(
+    kutular.map((k) => [k.id, { ...k, ...ekranaCevir(k) }])
+  );
   const kutuGenislik = KUTU_W * vp.s;
 
   const imlec = WEB
@@ -518,29 +487,7 @@ export default function Tuval({ ilk, onKaydet }) {
 
   return (
     <View style={styles.kok}>
-      <View style={styles.kaydetCubugu}>
-        <Text style={[styles.kaydetDurum, kaydetDurum === "hata" && styles.kaydetHata]}>
-          {DURUM_YAZI[kaydetDurum]}
-        </Text>
-        <Pressable
-          onPress={() => kaydetRef.current?.()}
-          disabled={kaydetDurum === "kaydediliyor"}
-          style={({ pressed }) => [
-            styles.kaydetButon,
-            kaydetDurum === "kaydediliyor" && styles.kaydetPasif,
-            pressed && { transform: [{ scale: 0.97 }] },
-          ]}
-        >
-          <Text style={styles.kaydetYazi}>Kaydet</Text>
-        </Pressable>
-      </View>
-
-      <View
-        ref={kapRef}
-        onLayout={onLayout}
-        {...alan.panHandlers}
-        style={[styles.tuvalKapsayici, WEB && { cursor: imlec }]}
-      >
+      <View style={styles.tuvalKapsayici} ref={kapRef} onLayout={onLayout} {...alan.panHandlers}>
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
           <Svg width={boyut.w} height={boyut.h}>
             {oklar.map((ok) => {
@@ -617,34 +564,8 @@ export default function Tuval({ ilk, onKaydet }) {
   );
 }
 
-function Btn({ label, onPress, tehlike }) {
-  return (
-    <Pressable onPress={onPress} style={[styles.btn, tehlike && styles.btnTehlike]}>
-      <Text style={[styles.btnYazi, tehlike && styles.btnYaziTehlike]}>{label}</Text>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
-  kok: { flex: 1, backgroundColor: theme.colors.zemin },
-
-  kaydetCubugu: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingVertical: theme.spacing.xs,
-    marginBottom: theme.spacing.sm,
-  },
-  kaydetDurum: { fontFamily: theme.fonts.normal, fontSize: 13, color: theme.colors.metinSolgun },
-  kaydetHata: { color: "#D9423A" },
-  kaydetButon: {
-    backgroundColor: theme.colors.vurgu,
-    borderRadius: 999,
-    paddingVertical: 8,
-    paddingHorizontal: 20,
-  },
-  kaydetPasif: { opacity: 0.5 },
-  kaydetYazi: { fontFamily: theme.fonts.kalin, fontSize: 14, color: "#FFFFFF" },
+  kok: { flex: 1 },
 
   tuvalKapsayici: {
     flex: 1,
@@ -653,6 +574,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     borderWidth: 1,
     borderColor: theme.colors.tuvalIzgara,
+    cursor: WEB ? "default" : undefined,
   },
 
   kutu: {

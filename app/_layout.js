@@ -11,9 +11,21 @@ import {
 import { theme } from "@/theme";
 import { KullaniciProvider, useKullanici } from "@/shared/kullanici/KullaniciContext";
 import { ToastProvider } from "@/shared/toast/ToastContext";
+import { CalismaProvider, useCalismaCtx } from "@/features/calisma/CalismaContext";
+import AltMenu from "@/shared/components/AltMenu";
+import OzetPaneli from "@/features/calisma/components/OzetPaneli";
+
+function Yukleniyor() {
+  return (
+    <View style={{ flex: 1, justifyContent: "center", backgroundColor: theme.colors.zemin }}>
+      <ActivityIndicator color={theme.colors.vurgu} />
+    </View>
+  );
+}
 
 function Kabuk() {
   const { kullanici, yukleniyor } = useKullanici();
+  const calisma = useCalismaCtx();
   const ilkSegment = useSegments()[0];
 
   useEffect(() => {
@@ -23,33 +35,31 @@ function Kabuk() {
     if (kullanici && girisEkrani) router.replace("/");
   }, [kullanici, yukleniyor, ilkSegment]);
 
-  if (yukleniyor) {
-    return (
-      <View style={{ flex: 1, justifyContent: "center", backgroundColor: theme.colors.zemin }}>
-        <ActivityIndicator color={theme.colors.vurgu} />
-      </View>
-    );
-  }
+  if (yukleniyor) return <Yukleniyor />;
 
-  return <Slot />;
+  return (
+    <View style={{ flex: 1 }}>
+      <Slot />
+      <AltMenu />
+      {kullanici && calisma?.panelOdaId && (
+        <OzetPaneli odaId={calisma.panelOdaId} onKapat={calisma.panelKapat} />
+      )}
+    </View>
+  );
 }
 
 export default function RootLayout() {
   const [fontlarHazir] = useFonts({ Nunito_400Regular, Nunito_700Bold, Nunito_800ExtraBold });
 
-  if (!fontlarHazir) {
-    return (
-      <View style={{ flex: 1, justifyContent: "center", backgroundColor: theme.colors.zemin }}>
-        <ActivityIndicator color={theme.colors.vurgu} />
-      </View>
-    );
-  }
+  if (!fontlarHazir) return <Yukleniyor />;
 
   return (
     <KullaniciProvider>
       <ToastProvider>
-        <StatusBar style="dark" />
-        <Kabuk />
+        <CalismaProvider>
+          <StatusBar style="dark" />
+          <Kabuk />
+        </CalismaProvider>
       </ToastProvider>
     </KullaniciProvider>
   );

@@ -57,8 +57,13 @@ export default function Notlarim() {
       <Text style={theme.type.baslik}>Notlarım</Text>
 
       {notlar.length === 0 ? (
-        <Text style={styles.bos}>Henüz not yok. Yukarıdaki düğmeyle ilk notunu ekle.</Text>
-      ) : (
+        <View style={styles.bosKutu}>
+            <Text style={styles.bos}>Henüz not yok. Bir not açıp tuvalde düşünmeye başla.</Text>
+            <Pressable onPress={yeniNot} style={styles.bosButon}>
+            <Text style={styles.bosButonYazi}>İlk notunu oluştur</Text>
+            </Pressable>
+        </View>
+        ) : (
         <View style={styles.liste}>
           {notlar.map((n) => (
             <View key={n.id} style={styles.kart}>
@@ -100,14 +105,26 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   butonYazi: { fontFamily: theme.fonts.kalin, fontSize: 15, color: "#FFFFFF" },
-  bos: {
-    fontFamily: theme.fonts.normal,
-    fontSize: 16,
-    color: theme.colors.metinSolgun,
+  bos: { fontFamily: theme.fonts.normal, fontSize: 15, color: theme.colors.metinSolgun },
+    bosKutu: {
     marginTop: theme.spacing.md,
-  },
-  liste: { marginTop: theme.spacing.md, gap: theme.spacing.sm },
-  kart: {
+    backgroundColor: theme.colors.kart,
+    borderRadius: theme.radius.kart,
+    padding: theme.spacing.lg,
+    borderWidth: 1,
+    borderColor: theme.colors.sinir,
+    gap: theme.spacing.sm,
+    alignItems: "flex-start",
+    },
+    bosButon: {
+    backgroundColor: theme.colors.vurgu,
+    borderRadius: 999,
+    paddingVertical: 10,
+    paddingHorizontal: 18,
+    },
+    bosButonYazi: { fontFamily: theme.fonts.kalin, fontSize: 14, color: "#FFFFFF" },
+    liste: { marginTop: theme.spacing.md, gap: theme.spacing.sm },
+    kart: {
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: theme.colors.kart,

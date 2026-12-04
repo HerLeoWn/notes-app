@@ -83,4 +83,6 @@ export const api = {
   calismaBitir: () => istek("/calisma/bitir", "POST"),
   calismaOzet: (odaId) => istek(`/calisma/ozet/${odaId}`),
   calismaPanelGordu: (odaId) => istek(`/calisma/panel-gordu/${odaId}`, "POST"),
+  calismaGecmis: () => istek("/calisma/gecmis"),
+calismaKisisel: () => istek("/calisma/kisisel"),
 };

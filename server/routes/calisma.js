@@ -207,4 +207,50 @@ router.post("/panel-gordu/:odaId", async (req, res) => {
   res.json({ ok: true });
 });
 
+// Bitmiş odalar: yalnızca kullanıcının katıldığı oturumlar, her katılımcının özetiyle
+router.get("/gecmis", async (req, res) => {
+  const { rows: odalar } = await sorgu(
+    `SELECT o.id, o.baslangic, o.bitis FROM calisma_odalari o
+     JOIN calisma_katilimcilar kt ON kt.oda_id = o.id AND kt.kullanici_id = $1
+     WHERE o.durum = 'bitti'
+     ORDER BY o.id DESC LIMIT 30`,
+    [req.kullaniciId]
+  );
+
+  const sonuc = [];
+  for (const oda of odalar) {
+    const { rows } = await sorgu(
+      `SELECT k.id AS kullanici_id, k.ad,
+         COUNT(DISTINCT o.konu_id) FILTER (WHERE o.tip = 'konu')::int AS konu,
+         COUNT(o.id) FILTER (WHERE o.tip = 'not')::int AS notsayisi
+       FROM calisma_katilimcilar kt
+       JOIN kullanicilar k ON k.id = kt.kullanici_id
+       LEFT JOIN calisma_olaylari o ON o.oda_id = kt.oda_id AND o.kullanici_id = kt.kullanici_id
+       WHERE kt.oda_id = $1
+       GROUP BY k.id, k.ad
+       ORDER BY k.ad`,
+      [oda.id]
+    );
+    sonuc.push({ id: oda.id, baslangic: oda.baslangic, bitis: oda.bitis, kisiler: rows });
+  }
+  res.json(sonuc);
+});
+
+// Yalnızca kendi kişisel olayların. Başka kimse bu veriyi görmez.
+router.get("/kisisel", async (req, res) => {
+  const { rows } = await sorgu(
+    `SELECT o.id, o.tip, o.zaman, d.ad AS ders, ko.ad AS konu, n.baslik AS not_baslik
+     FROM calisma_olaylari o
+     LEFT JOIN dersler d ON d.id = o.ders_id
+     LEFT JOIN konular ko ON ko.id = o.konu_id
+     LEFT JOIN notlar n ON n.id = o.not_id
+     WHERE o.kullanici_id = $1
+     ORDER BY o.zaman DESC
+     LIMIT 100`,
+    [req.kullaniciId]
+  );
+  res.json(rows);
+});
+
+
 export default router;
