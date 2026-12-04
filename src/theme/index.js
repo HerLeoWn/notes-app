@@ -1,68 +1,68 @@
 // 60-30-10 KURALI UYGULAMALI TEMA - TEK AÇIK TEMA (UX ODAKLI)
-// 60% → Zemin/Yüzeyler (Ana arka plan, kartlar, tuval) - SICAK BEYAZ TONLARI
-// 30% → İkincil (Metin, ikincil yüzeyler, kenarlıklar) - SICAK GRI TONLARI
-// 10% → Vurgu (CTA butonlar, linkler, odak halkaları, kritik aksiyonlar) - SICAK TEAL/AMBER
+// 60% → Zemin/Yüzeyler (Ana arka plan, kartlar, tuval) - SICAK BEYAZ/KREM TONLARI
+// 30% → İkincil (Metin, ikincil yüzeyler, kenarlıklar) - SICAK KAHVE/KAHVERENGİ GRILER
+// 10% → Vurgu (CTA butonlar, linkler, odak halkaları, kritik aksiyonlar) - SICAK CORAL/TERRAKOTA/AMBER (MAVİ YOK!)
 
 const TEMA = {
-  // ===== 60% - ZEMİN / YÜZEYLER (SICAK BEYAZLAR) =====
-  // Figma/Notion tarzı yumuşak, göz yormaz, sıcak tonlu arka planlar
-  zemin: "#FEFEFB",           // Ana sayfa arka planı - çok sıcak, neredeyse beyaz
-  zeminAlt: "#FAF8F4",        // Hafif ayrım için (sidebar, header vb.) - krem tonu
+  // ===== 60% - ZEMİN / YÜZEYLER (SICAK BEYAZLAR/KREMLER) =====
+  // Figma/Notion tarzı yumuşak, göz yormaz, ÇOK SICAK tonlu arka planlar
+  zemin: "#FDFBF7",           // Ana sayfa arka planı - çok sıcak, kremli beyaz
+  zeminAlt: "#FAF6F0",        // Hafif ayrım için (sidebar, header vb.) - krem tonu
   kart: "#FFFFFF",            // Kartlar, modallar, kutular - saf beyaz
-  kartYukselti: "#FEFEFB",    // Hover/aktif kart - çok hafif sıcaklık
+  kartYukselti: "#FDFBF7",    // Hover/aktif kart - çok hafif sıcaklık
 
   // Tuval (Canvas) özel zeminler - Figma tarzı gridli tuval
-  tuvalZemin: "#F8F6F2",      // Tuval arka planı - çok hafif sıcak gri, grid için ideal
-  tuvalIzgara: "#E8E4DD",     // Grid çizgisi rengi - görünür ama rahatsız etmez, sıcak ton
+  tuvalZemin: "#F7F3EB",      // Tuval arka planı - çok hafif sıcak krem, grid için ideal
+  tuvalIzgara: "#E8E0D4",     // Grid çizgisi rengi - görünür ama rahatsız etmez, sıcak ton
 
-  // ===== 30% - İKİNCİL / METİN / KENARLIKLAR (SICAK GRILER) =====
-  ikincil: "#1E1D1B",         // Ana metin - koyu ama siyah değil, çok sıcak koyu kahverengi
-  ikincilYumusak: "#5A5752",  // İkincil metin, açıklamalar - sıcak orta gri
-  ikincilSolgun: "#9B9893",   // Placeholder, ipuçları, devre dışı metin - sıcak açık gri
-  sinir: "#E8E4DD",           // Kenarlıklar, ayraçlar - çok yumuşak, sıcak
-  sinirKoyu: "#D4D0C9",       // Biraz daha görünür kenarlık (focus, seçili)
+  // ===== 30% - İKİNCİL / METİN / KENARLIKLAR (SICAK KAHVE/KAHVERENGİ GRILER) =====
+  ikincil: "#2D2823",         // Ana metin - koyu ama siyah değil, ÇOK SICAK koyu kahve
+  ikincilYumusak: "#6B5E53",  // İkincil metin, açıklamalar - sıcak orta kahverengi gri
+  ikincilSolgun: "#A89B8E",   // Placeholder, ipuçları, devre dışı metin - sıcak açık kahverengi gri
+  sinir: "#E0D8CB",           // Kenarlıklar, ayraçlar - çok yumuşak, sıcak krem-bej
+  sinirKoyu: "#D0C5B5",       // Biraz daha görünür kenarlık (focus, seçili) - sıcak bej
   girdiArka: "#FFFFFF",       // Input arka planı
-  girdiOdak: "#F0F4F3",       // Input focus arka planı (teal tonu hafif)
+  girdiOdak: "#FDF5EB",       // Input focus arka planı - çok hafif coral/amber tonu
 
-  // ===== 10% - VURGU / EYLEM RENKLERİ (SICAK TEAL VE AMBER) =====
-  // Sıcak teal ana vurgu - Figma'nın marka rengine yakın ama daha sıcak, göz yormaz
-  vurgu: "#007A75",           // Ana vurgu (CTA, linkler, seçim) - WCAG AA
-  vurguYumusak: "#E6F2F1",    // Vurgu arka planı (badge, hover) - çok yumuşak teal
-  vurguKoyu: "#005F5B",       // Hover/pressed durumları
-  vurguCoral: "#D94343",      // Destructive/tehlikeli işlemler - kırmızı coral
-  vurguCoralYumusak: "#FDF0F0",
-  vurguAmber: "#C48200",      // Uyarı, bekleme (amber - turuncu değil, daha sıcak)
-  vurguAmberYumusak: "#FFF9E6",
-  basari: "#007A33",          // Başarı, onay - yeşil
-  basariYumusak: "#E6F7ED",
+  // ===== 10% - VURGU / EYLEM RENKLERİ (SICAK CORAL, TERRAKOTA, AMBER - MAVİ YOK!) =====
+  // Ana vurgu: SICAK CORAL/TERRAKOTA - Figma mavi yerine sıcak, enerjik, insan tonu
+  vurgu: "#D95A3A",           // Ana vurgu (CTA, linkler, seçim) - SICAK CORAL/TERRAKOTA - WCAG AA
+  vurguYumusak: "#FDEDE8",    // Vurgu arka planı (badge, hover) - çok yumuşak coral
+  vurguKoyu: "#C0482E",       // Hover/pressed durumları - koyu terrakota
+  vurguCoral: "#D95A3A",      // Destructive/tehlikeli işlemler - aynı ana vurgu (coral)
+  vurguCoralYumusak: "#FDEDE8",
+  vurguAmber: "#C4781A",      // Uyarı, bekleme - SICAK AMBER (turuncu-kahve arası)
+  vurguAmberYumusak: "#FFF3E0",
+  basari: "#7A8C3D",          // Başarı, onay - SICAK YEŞİL (zeytin/çam yeşili, mavi yeşil değil)
+  basariYumusak: "#F0F5E6",
 
   // ===== ANLAMSAL RENKLER =====
-  hata: "#D94343",
-  hataYumusak: "#FDF0F0",
-  bilgi: "#0066CC",
-  bilgiYumusak: "#E8F0FE",
+  hata: "#D95A3A",            // Hata - coral/terrakota (kırmızı-mavi karışımı değil)
+  hataYumusak: "#FDEDE8",
+  bilgi: "#C4781A",           // Bilgi - amber (mavi yerine sıcak amber)
+  bilgiYumusak: "#FFF3E0",
 
   // ===== ÖZEL: POMODORO =====
-  pomodoroCalisma: "#007A75",   // Sıcak teal - çalışma fazı (odaklanma, sakin)
-  pomodoroMola: "#C48200",      // Sıcak amber - mola fazı (dinlenme, enerji)
-  pomodoroCalismaYumusak: "#E6F2F1",
-  pomodoroMolaYumusak: "#FFF9E6",
+  pomodoroCalisma: "#D95A3A",   // Çalışma fazı - SICAK CORAL/TERRAKOTA (odaklanma, enerji)
+  pomodoroMola: "#C4781A",      // Mola fazı - SICAK AMBER (dinlenme, keyif)
+  pomodoroCalismaYumusak: "#FDEDE8",
+  pomodoroMolaYumusak: "#FFF3E0",
 
   // ===== ÖZEL: TUVAL (CANVAS) - FIGMA TARZI =====
   tuvalKutu: "#FFFFFF",         // Kutu arka planı - beyaz, gölge ile ayrılır
-  tuvalKenar: "#E8E4DD",        // Kutu kenarlığı - çok ince, yumuşak, sıcak
-  tuvalKenarSecili: "#007A75",  // Seçili kutu kenarlığı - vurgu rengi
-  tuvalMetin: "#1E1D1B",        // Kutu içi metin - ana metin rengi
-  tuvalMetinSoluk: "#9B9893",   // Boş kutu placeholder - solgun metin
-  tuvalVurgu: "#007A75",        // Oklar, bağlantı çizgileri - vurgu rengi
-  tuvalVurguYumusak: "#E6F2F1", // Ok etiketi arka planı - yumuşak vurgu
-  tuvalOkUcu: "#007A75",        // Ok ucu rengi
-  tuvalGolge: "rgba(30, 29, 27, 0.06)",  // Kutu gölgesi - çok yumuşak, sıcak gölge
-  tuvalGolgeSecili: "rgba(0, 122, 117, 0.12)", // Seçili kutu gölgesi - vurgu tonunda
+  tuvalKenar: "#E0D8CB",        // Kutu kenarlığı - çok ince, yumuşak, sıcak bej
+  tuvalKenarSecili: "#D95A3A",  // Seçili kutu kenarlığı - SICAK CORAL vurgu
+  tuvalMetin: "#2D2823",        // Kutu içi metin - ana metin rengi (sıcak koyu kahve)
+  tuvalMetinSoluk: "#A89B8E",   // Boş kutu placeholder - solgun sıcak kahverengi gri
+  tuvalVurgu: "#D95A3A",        // Oklar, bağlantı çizgileri - SICAK CORAL vurgu
+  tuvalVurguYumusak: "#FDEDE8", // Ok etiketi arka planı - yumuşak coral
+  tuvalOkUcu: "#D95A3A",        // Ok ucu rengi - SICAK CORAL
+  tuvalGolge: "rgba(45, 40, 35, 0.06)",  // Kutu gölgesi - çok yumuşak, SICAK gölge (kahve tonu)
+  tuvalGolgeSecili: "rgba(217, 90, 58, 0.12)", // Seçili kutu gölgesi - coral tonunda
 
   // Bağlantı modu vurguları
-  tuvalBaglantiBekliyor: "#FFF9E6",  // Bağlantı bekleyen kutu arka planı - amber yumuşak
-  tuvalBaglantiKenar: "#C48200",     // Bağlantı bekleyen kutu kenarlığı - amber
+  tuvalBaglantiBekliyor: "#FFF3E0",  // Bağlantı bekleyen kutu arka planı - amber yumuşak
+  tuvalBaglantiKenar: "#C4781A",     // Bağlantı bekleyen kutu kenarlığı - sıcak amber
 };
 
 // Tema yardımcı fonksiyonu (geriye uyumluluk için)

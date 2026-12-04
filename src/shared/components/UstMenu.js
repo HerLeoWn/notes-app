@@ -21,9 +21,9 @@ const SEKMELER = [
   { yol: "/aktivite", ad: "Aktivite", ikon: "📊" },
 ];
 
-// Tuval ve not detay ekranlarında menü gizlenir, kutular için yer açık kalsın
+// Sadece giriş sayfasında menü gizlenir
 const gizliMi = (yol) =>
-  ["/giris", "/tuval", "/not"].some((g) => yol === g || yol.startsWith(g + "/"));
+  ["/giris"].some((g) => yol === g || yol.startsWith(g + "/"));
 
 const yerel = Platform.OS !== "web";
 
