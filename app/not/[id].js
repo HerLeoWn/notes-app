@@ -83,6 +83,9 @@ export default function NotDetay() {
             <Text style={styles.geri}>← Geri</Text>
           </Pressable>
           <View style={styles.sag}>
+            <Pressable onPress={() => router.push(`/tuval/${id}`)} hitSlop={10}>
+              <Text style={styles.geri}>Tuval</Text>
+            </Pressable>
             <Pressable onPress={sil} hitSlop={10}>
               <Text style={styles.sil}>Sil</Text>
             </Pressable>

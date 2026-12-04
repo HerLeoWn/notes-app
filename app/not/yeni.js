@@ -33,14 +33,13 @@ export default function YeniNot() {
     setKaydediliyor(true);
     setHata("");
     try {
-      await api.notEkle({ baslik: baslik.trim(), icerik, konuId });
-      toast("Not eklendi");
-      geri();
-    } catch (e) {
-      setHata(`Kaydedilemedi: ${e.message}`);
-    } finally {
-      setKaydediliyor(false);
-    }
+        const sonuc = await api.notEkle({ baslik: baslik.trim(), icerik, konuId });
+        router.replace(`/tuval/${sonuc.id}`);
+      } catch (e) {
+        setHata(`Kaydedilemedi: ${e.message}`);
+      } finally {
+        setKaydediliyor(false);
+      }
   };
 
   return (

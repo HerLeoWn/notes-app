@@ -25,8 +25,13 @@ router.get("/:id", async (req, res) => {
   const not = rows[0];
   if (!not) return res.status(404).json({ hata: "Not bulunamadı" });
 
-  const { tuval, ...alanlar } = not;
-  res.json({ ...alanlar, icerik: JSON.parse(tuval).icerik ?? "" });
+  const tuval = JSON.parse(not.tuval);
+  const { tuval: _ham, ...alanlar } = not;
+  res.json({
+    ...alanlar,
+    icerik: tuval.icerik ?? "",
+    tuval: { kutular: tuval.kutular ?? [], oklar: tuval.oklar ?? [] },
+  });
 });
 
 router.post("/", async (req, res) => {
@@ -46,6 +51,38 @@ router.post("/", async (req, res) => {
     await hareketKaydet(req.kullaniciId, "not", `"${baslik}" notunu ekledi`);
   }
   res.status(201).json({ id: rows[0].id, baslik });
+});
+
+// Tuvalin kutu ve oklarını kaydeder. Geçersiz bağlantılar temizlenir.
+router.put("/:id/tuval", async (req, res) => {
+  const { rows } = await sorgu("SELECT tuval FROM notlar WHERE id = $1", [req.params.id]);
+  if (!rows[0]) return res.status(404).json({ hata: "Not bulunamadı" });
+
+  const kutular = (Array.isArray(req.body?.kutular) ? req.body.kutular : []).slice(0, 300).map((k) => ({
+    id: String(k.id).slice(0, 24),
+    x: Number(k.x) || 0,
+    y: Number(k.y) || 0,
+    metin: String(k.metin ?? "").slice(0, 300),
+  }));
+
+  const kutuIdleri = new Set(kutular.map((k) => k.id));
+  const oklar = (Array.isArray(req.body?.oklar) ? req.body.oklar : [])
+    .slice(0, 600)
+    .filter((o) => kutuIdleri.has(String(o.from)) && kutuIdleri.has(String(o.to)))
+    .map((o) => ({
+      id: String(o.id).slice(0, 24),
+      from: String(o.from),
+      to: String(o.to),
+      soru: String(o.soru ?? "").slice(0, 200),
+    }));
+
+  const mevcut = JSON.parse(rows[0].tuval);
+  await sorgu("UPDATE notlar SET tuval = $1, guncelleme = $2 WHERE id = $3", [
+    JSON.stringify({ ...mevcut, kutular, oklar }),
+    new Date().toISOString(),
+    req.params.id,
+  ]);
+  res.json({ ok: true });
 });
 
 router.put("/:id", async (req, res) => {

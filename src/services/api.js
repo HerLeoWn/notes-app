@@ -74,4 +74,5 @@ export const api = {
   sinavSil: (id) => istek(`/dersler/sinav/${id}`, "DELETE"),
   hareketSil: (id) => istek(`/hareketler/${id}`, "DELETE"),
   hareketleriTemizle: () => istek("/hareketler", "DELETE"),
+  tuvalKaydet: (id, veri) => istek(`/notlar/${id}/tuval`, "PUT", veri),
 };
