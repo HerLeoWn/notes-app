@@ -8,6 +8,8 @@ export const colors = {
   vurguSari: "#FFC94A",
   metinSolgun: "#6E6A8E",
   sinir: "#EAE6F2",
+  tuvalZemin: "#EFE9DF",
+  tuvalIzgara: "#D8D0C4",
 };
 
 // Nunito: yuvarlak uçlu, sıcak ve okunaklı

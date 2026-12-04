@@ -33,18 +33,19 @@ export default function TuvalSayfasi() {
   }, [id, toast]);
 
   const kaydet = useCallback(
-    async (veri) => {
-      setDurum("kaydediliyor");
-      try {
-        await api.tuvalKaydet(id, veri);
-        setDurum("kaydedildi");
-      } catch (e) {
-        setDurum("hata");
-        toast(e.message, "hata");
-      }
-    },
-    [id, toast]
-  );
+  async (veri) => {
+    setDurum("kaydediliyor");
+    try {
+      await api.tuvalKaydet(id, veri);
+      setDurum("kaydedildi");
+    } catch (e) {
+      setDurum("hata");
+      toast(e.message, "hata");
+      throw e;
+    }
+  },
+  [id, toast]
+);
 
   const geri = () => (router.canGoBack() ? router.back() : router.replace("/notlar"));
 
@@ -70,7 +71,6 @@ export default function TuvalSayfasi() {
           <Text style={theme.type.altBaslik} numberOfLines={1}>
             {not.baslik}
           </Text>
-          <Text style={[styles.durum, durum === "hata" && styles.hataYazi]}>{durumYazi[durum]}</Text>
         </View>
       </View>
 

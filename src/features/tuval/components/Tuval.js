@@ -11,12 +11,22 @@ import {
 import Svg, { Line, Polygon } from "react-native-svg";
 import { theme } from "@/theme";
 
+const KAYIT_GECIKME = 700;
 const KUTU_W = 170;
 const KUTU_H = 64;
 const CANVAS_W = 1600;
 const CANVAS_H = 1000;
+
 const uid = () => Math.random().toString(36).slice(2, 10);
 const sinirla = (v, min, max) => Math.max(min, Math.min(max, v));
+
+const DURUM_YAZI = {
+  hazir: "",
+  bekliyor: "Değişiklik var",
+  kaydediliyor: "Kaydediliyor…",
+  kaydedildi: "Kaydedildi",
+  hata: "Kaydedilemedi",
+};
 
 function okNoktalari(a, b) {
   const x1 = a.x + KUTU_W / 2;
@@ -28,7 +38,10 @@ function okNoktalari(a, b) {
   const sol = [x2 - u * Math.cos(aci - 0.42), y2 - u * Math.sin(aci - 0.42)];
   const sag = [x2 - u * Math.cos(aci + 0.42), y2 - u * Math.sin(aci + 0.42)];
   return {
-    x1, y1, x2, y2,
+    x1,
+    y1,
+    x2,
+    y2,
     ucgen: `${x2},${y2} ${sol[0]},${sol[1]} ${sag[0]},${sag[1]}`,
   };
 }
@@ -90,20 +103,37 @@ export default function Tuval({ ilk, onKaydet }) {
   const [secim, setSecim] = useState(null); // { tip: "kutu" | "ok", id }
   const [baglantiKaynak, setBaglantiKaynak] = useState(null);
   const [ipucu, setIpucu] = useState("");
-  const hazir = useRef(false);
+  const [kaydetDurum, setKaydetDurum] = useState("hazir");
 
-  // Her çizimde güncel fonksiyonu tutar, PanResponder eski değeri kullanmasın diye
+  const hazir = useRef(false);
+  const kaydetRef = useRef(null);
   const alanCb = useRef(null);
   const alanBaslangic = useRef({ x: 0, y: 0 });
 
+  // Elle ve otomatik kaydetme aynı fonksiyonu kullanır
+  const kaydetElle = async () => {
+    setKaydetDurum("kaydediliyor");
+    try {
+      await onKaydet({ kutular, oklar });
+      setKaydetDurum("kaydedildi");
+    } catch {
+      setKaydetDurum("hata");
+    }
+  };
+  kaydetRef.current = kaydetElle;
+
+  // Değişiklikten KAYIT_GECIKME ms sonra otomatik kaydet. İlk yüklemede kaydetmez.
   useEffect(() => {
     if (!hazir.current) {
       hazir.current = true;
       return;
     }
-    const zamanlayici = setTimeout(() => onKaydet({ kutular, oklar }), 700);
+    setKaydetDurum("bekliyor");
+    const zamanlayici = setTimeout(() => {
+      kaydetRef.current?.();
+    }, KAYIT_GECIKME);
     return () => clearTimeout(zamanlayici);
-  }, [kutular, oklar, onKaydet]);
+  }, [kutular, oklar]);
 
   // Tuval boş alanına dokunma. Yalnızca tuvalin kendisi yanıt verdiğinde çalışır.
   const alanaTikla = (x, y) => {
@@ -134,7 +164,7 @@ export default function Tuval({ ilk, onKaydet }) {
   const alanPan = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
-      // Yatay ya da dikey kaydırma yapılırsa tuval yanıtı bırakır, ScrollView devralır
+      // Kaydırma başlarsa tuval yanıtı bırakır, ScrollView devralır
       onPanResponderTerminationRequest: () => true,
       onPanResponderGrant: (e) => {
         alanBaslangic.current = {
@@ -209,13 +239,34 @@ export default function Tuval({ ilk, onKaydet }) {
 
   return (
     <View style={styles.kok}>
+      <View style={styles.kaydetCubugu}>
+        <Text style={[styles.kaydetDurum, kaydetDurum === "hata" && styles.kaydetHata]}>
+          {DURUM_YAZI[kaydetDurum]}
+        </Text>
+        <Pressable
+          onPress={() => kaydetRef.current?.()}
+          disabled={kaydetDurum === "kaydediliyor"}
+          style={({ pressed }) => [
+            styles.kaydetButon,
+            kaydetDurum === "kaydediliyor" && styles.kaydetPasif,
+            pressed && { transform: [{ scale: 0.97 }] },
+          ]}
+        >
+          <Text style={styles.kaydetYazi}>Kaydet</Text>
+        </Pressable>
+      </View>
+
       {!!ipucu && <Text style={styles.ipucuYazi}>{ipucu}</Text>}
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.yatay}>
         <ScrollView showsVerticalScrollIndicator={false}>
           <View
             {...alanPan.panHandlers}
-            style={{ width: CANVAS_W, height: CANVAS_H }}
+            style={{
+              width: CANVAS_W,
+              height: CANVAS_H,
+              backgroundColor: theme.colors.tuvalZemin,
+            }}
           >
             <View pointerEvents="none" style={StyleSheet.absoluteFill}>
               <Svg width={CANVAS_W} height={CANVAS_H}>
@@ -319,7 +370,23 @@ function Btn({ label, onPress, tehlike }) {
 }
 
 const styles = StyleSheet.create({
-  kok: { flex: 1 },
+  kok: { flex: 1, backgroundColor: theme.colors.tuvalZemin },
+  kaydetCubugu: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: theme.spacing.sm,
+  },
+  kaydetDurum: { fontFamily: theme.fonts.normal, fontSize: 13, color: theme.colors.metinSolgun },
+  kaydetHata: { color: "#D9423A" },
+  kaydetButon: {
+    backgroundColor: theme.colors.vurgu,
+    borderRadius: theme.radius.buton,
+    paddingVertical: 9,
+    paddingHorizontal: 18,
+  },
+  kaydetPasif: { opacity: 0.5 },
+  kaydetYazi: { fontFamily: theme.fonts.kalin, fontSize: 14, color: "#FFFFFF" },
   ipucuYazi: {
     fontFamily: theme.fonts.yari,
     fontSize: 14,
@@ -335,25 +402,30 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.kart,
     borderRadius: 16,
     borderWidth: 1.5,
-    borderColor: theme.colors.sinir,
+    borderColor: theme.colors.tuvalIzgara,
     paddingHorizontal: 12,
     paddingVertical: 8,
     shadowColor: theme.colors.ikincil,
-    shadowOpacity: 0.08,
+    shadowOpacity: 0.14,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
     elevation: 2,
   },
   kutuSecili: { borderColor: theme.colors.vurgu, borderWidth: 2 },
   kutuBaglanti: { backgroundColor: theme.colors.ikincilYumusak },
-  kutuMetin: { fontFamily: theme.fonts.yari, fontSize: 15, color: theme.colors.ikincil, textAlign: "center" },
+  kutuMetin: {
+    fontFamily: theme.fonts.yari,
+    fontSize: 15,
+    color: theme.colors.ikincil,
+    textAlign: "center",
+  },
   soluk: { color: theme.colors.metinSolgun, fontFamily: theme.fonts.normal },
   okEtiket: { position: "absolute", width: 160, alignItems: "center" },
   okEtiketYazi: {
     fontFamily: theme.fonts.yari,
     fontSize: 12,
     color: theme.colors.ikincil,
-    backgroundColor: theme.colors.zemin,
+    backgroundColor: theme.colors.tuvalZemin,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 8,
