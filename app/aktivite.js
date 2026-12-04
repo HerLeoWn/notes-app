@@ -344,5 +344,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   kucukButonYazi: { fontFamily: theme.fonts.kalin, fontSize: 13, color: "#FFFFFF" },
-  sil: { fontFamily: theme.fonts.yari, fontSize: 14, color: "#D9423A" },
+  sil: { fontFamily: theme.fonts.yari, fontSize: 14, color: theme.colors.vurguCoral },
 });

@@ -141,7 +141,7 @@ const styles = StyleSheet.create({
     paddingTop: theme.spacing.lg,
   },
   bekle: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: theme.colors.zemin },
-  hata: { fontFamily: theme.fonts.yari, fontSize: 16, color: "#D9423A" },
+  hata: { fontFamily: theme.fonts.yari, fontSize: 16, color: theme.colors.vurguCoral },
   ust: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -149,7 +149,7 @@ const styles = StyleSheet.create({
     marginBottom: theme.spacing.md,
   },
   geri: { fontFamily: theme.fonts.yari, fontSize: 16, color: theme.colors.metinSolgun },
-  sil: { fontFamily: theme.fonts.yari, fontSize: 16, color: "#D9423A" },
+  sil: { fontFamily: theme.fonts.yari, fontSize: 16, color: theme.colors.vurguCoral },
   baslikSatir: {
     flexDirection: "row",
     justifyContent: "space-between",

@@ -32,7 +32,7 @@ export default function KaydetDurumu({ durum, onKaydet }) {
 const styles = StyleSheet.create({
   satir: { flexDirection: "row", alignItems: "center", gap: theme.spacing.sm },
   yazi: { fontFamily: theme.fonts.normal, fontSize: 13, color: theme.colors.metinSolgun },
-  hata: { color: "#D9423A" },
+  hata: { color: theme.colors.vurguCoral },
   buton: {
     backgroundColor: theme.colors.vurgu,
     borderRadius: 999,

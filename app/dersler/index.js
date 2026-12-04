@@ -241,5 +241,5 @@ const styles = StyleSheet.create({
   },
   dersAd: { fontFamily: theme.fonts.yari, fontSize: 16, color: theme.colors.ikincil },
   dersAlt: { fontFamily: theme.fonts.normal, fontSize: 13, color: theme.colors.metinSolgun, marginTop: 2 },
-  sil: { fontFamily: theme.fonts.yari, fontSize: 14, color: "#D9423A", paddingHorizontal: 4 },
+  sil: { fontFamily: theme.fonts.yari, fontSize: 14, color: theme.colors.vurguCoral, paddingHorizontal: 4 },
 });

@@ -220,11 +220,7 @@ const styles = StyleSheet.create({
     paddingBottom: theme.spacing.md,
     borderBottomWidth: 1,
     zIndex: 10,
-    shadowColor: "#1E1D1B",
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
+    ...theme.shadows.kucuk,
   },
   solKisim: {
     flexDirection: "row",

@@ -116,7 +116,7 @@ const styles = StyleSheet.create({
   altEkle: { backgroundColor: theme.colors.vurgu + "20" },
   altEkleYazi: { color: theme.colors.vurgu },
   silBtn: { marginLeft: 8, paddingHorizontal: 8 },
-  sil: { fontFamily: theme.fonts.yari, fontSize: 12, color: "#D9423A" },
+  sil: { fontFamily: theme.fonts.yari, fontSize: 12, color: theme.colors.vurguCoral },
   altGiris: { flexDirection: "row", gap: theme.spacing.sm, marginTop: theme.spacing.sm },
   girdi: {
     flex: 1,

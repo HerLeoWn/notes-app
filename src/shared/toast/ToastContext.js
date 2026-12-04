@@ -8,7 +8,7 @@ const yerelSurucu = Platform.OS !== "web";
 const renkler = {
   basari: theme.colors.ikincil,
   uyari: theme.colors.vurgu,
-  hata: "#D9423A",
+  hata: theme.colors.vurguCoral,
 };
 
 export function ToastProvider({ children }) {

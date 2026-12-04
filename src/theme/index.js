@@ -19,6 +19,7 @@ const TEMA = {
   ikincil: "#2D2823",         // Ana metin - koyu ama siyah değil, ÇOK SICAK koyu kahve
   ikincilYumusak: "#6B5E53",  // İkincil metin, açıklamalar - sıcak orta kahverengi gri
   ikincilSolgun: "#A89B8E",   // Placeholder, ipuçları, devre dışı metin - sıcak açık kahverengi gri
+  metinSolgun: "#A89B8E",     // Geriye uyumluluk: ikincilSolgun aliasi (13 dosya bu ismi kullanıyor)
   sinir: "#E0D8CB",           // Kenarlıklar, ayraçlar - çok yumuşak, sıcak krem-bej
   sinirKoyu: "#D0C5B5",       // Biraz daha görünür kenarlık (focus, seçili) - sıcak bej
   girdiArka: "#FFFFFF",       // Input arka planı
@@ -112,7 +113,7 @@ export const shadows = {
     shadowOffset: { width: 0, height: 10 },
     elevation: 6,
   },
-  // Tuval kutuları için özel gölge
+  // Tuval kutuları için özel gölge - SICAK TONLAR (teal yok!)
   tuvalKutu: {
     shadowColor: "#1E1D1B",
     shadowOpacity: 0.06,
@@ -121,14 +122,14 @@ export const shadows = {
     elevation: 2,
   },
   tuvalKutuSecili: {
-    shadowColor: "#007A75",
+    shadowColor: "#D95A3A",  // SICAK CORAL - teal yerine
     shadowOpacity: 0.12,
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 6 },
     elevation: 4,
   },
   yukselti: {
-    shadowColor: "#007A75",
+    shadowColor: "#D95A3A",  // SICAK CORAL - teal yerine
     shadowOpacity: 0.12,
     shadowRadius: 22,
     shadowOffset: { width: 0, height: 10 },

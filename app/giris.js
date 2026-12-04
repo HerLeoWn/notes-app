@@ -150,5 +150,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   butonYazi: { fontFamily: theme.fonts.kalin, fontSize: 18, color: "#FFFFFF" },
-  hata: { fontFamily: theme.fonts.normal, fontSize: 14, color: "#D9423A", marginTop: theme.spacing.sm },
+  hata: { fontFamily: theme.fonts.normal, fontSize: 14, color: theme.colors.vurguCoral, marginTop: theme.spacing.sm },
 });
