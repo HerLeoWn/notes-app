@@ -20,15 +20,23 @@ export default function CanvasBox({ kutu, r, olcek, secili, duzenleniyor, taslak
     },
     secili: { borderColor: colors.tuvalVurgu, borderWidth: 2 },
     metin: { fontFamily: theme.fonts.normal, color: colors.tuvalMetin, fontSize: yazi },
-    girdi: { fontFamily: theme.fonts.normal, color: colors.tuvalMetin, fontSize: yazi, padding: 0 }
+    girdi: { fontFamily: theme.fonts.normal, color: colors.tuvalMetin, fontSize: yazi, padding: 0, width: '100%' }
   });
 
   return (
     <View style={[styles.kutu, secili && styles.secili]}>
       {duzenleniyor ? (
-        <TextInput value={taslak} onChangeText={onTaslak} autoFocus multiline style={styles.girdi} />
+        <TextInput
+            value={taslak}
+            onChangeText={onTaslak}
+            autoFocus
+            multiline
+            style={styles.girdi}
+            placeholder="Yaz..."
+            placeholderTextColor={colors.ikincilSolgun}
+        />
       ) : (
-        <Text style={styles.metin}>{kutu.metin || "Yaz…"}</Text>
+        <Text style={styles.metin}>{kutu.metin || "Yazmak için dokun"}</Text>
       )}
     </View>
   );
