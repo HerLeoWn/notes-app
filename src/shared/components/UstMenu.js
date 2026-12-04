@@ -98,8 +98,6 @@ export default function UstMenu() {
               <Pressable
                 key={s.yol}
                 onPress={() => git(s)}
-                onHoverIn={() => s.hover?.setValue(1)}
-                onHoverOut={() => s.hover?.setValue(0)}
                 style={({ pressed, hovered }) => [
                   styles.sekme,
                   aktif(s) && styles.sekmeAktif,
@@ -111,10 +109,10 @@ export default function UstMenu() {
                 <View style={styles.sekmeIcerik}>
                   <Text style={styles.sekmeIkon}>{s.ikon}</Text>
                   <Text
-                    style={[
+                    style={({ hovered: h }) => [
                       styles.sekmeYazi,
                       aktif(s) && styles.sekmeYaziAktif,
-                      hovered && !aktif(s) && styles.sekmeYaziHover,
+                      h && !aktif(s) && styles.sekmeYaziHover,
                     ]}
                   >
                     {s.ad}
@@ -124,8 +122,6 @@ export default function UstMenu() {
             ))}
             <Pressable
               onPress={cikis}
-              onHoverIn={() => cikisAnim.setValue(1)}
-              onHoverOut={() => cikisAnim.setValue(0)}
               style={({ pressed, hovered }) => [
                 styles.cikisBtn,
                 pressed && { transform: [{ scale: 0.96 }] },
