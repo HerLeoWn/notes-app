@@ -16,13 +16,15 @@ router.get("/", async (req, res) => {
   res.json(rows);
 });
 
-// Tek bir hareketi siler
 router.delete("/:id", async (req, res) => {
-  await sorgu("DELETE FROM hareketler WHERE id = $1", [req.params.id]);
+  const { rowCount } = await sorgu("DELETE FROM hareketler WHERE id = $1 AND kullanici_id = $2", [
+    req.params.id,
+    req.kullaniciId,
+  ]);
+  if (!rowCount) return res.status(404).json({ hata: "Hareket bulunamadı" });
   res.status(204).end();
 });
 
-// Tüm hareketleri siler. İki kişilik uygulamada akış ortaktır, bu yüzden herkes için temizler.
 router.delete("/", async (_req, res) => {
   await sorgu("DELETE FROM hareketler");
   res.status(204).end();

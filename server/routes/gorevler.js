@@ -5,7 +5,6 @@ import { hareketKaydet } from "../lib/hareket.js";
 
 const router = Router();
 
-// Bugünün görevleri ile tamamlanmamış eski görevler birlikte gelir
 router.get("/", async (req, res) => {
   const bugun = String(req.query.tarih ?? bugunTarih());
   const { rows } = await sorgu(
@@ -24,32 +23,43 @@ router.post("/", async (req, res) => {
   const konuId = req.body?.konuId ? Number(req.body.konuId) : null;
   if (!baslik) return res.status(400).json({ hata: "Görev boş olamaz" });
 
+  if (konuId) {
+    const { rowCount } = await sorgu("SELECT 1 FROM konular WHERE id = $1 AND kullanici_id = $2", [
+      konuId,
+      req.kullaniciId,
+    ]);
+    if (!rowCount) return res.status(404).json({ hata: "Konu bulunamadı" });
+  }
+
   const { rows } = await sorgu(
     "INSERT INTO gorevler (kullanici_id, baslik, tarih, konu_id) VALUES ($1, $2, $3, $4) RETURNING id",
     [req.kullaniciId, baslik, bugunTarih(), konuId]
   );
 
-  if (req.kullaniciId) {
-    await hareketKaydet(req.kullaniciId, "gorev", `"${baslik}" görevini ekledi`);
-  }
+  await hareketKaydet(req.kullaniciId, "gorev", `"${baslik}" görevini ekledi`);
   res.status(201).json({ id: rows[0].id });
 });
 
 router.patch("/:id", async (req, res) => {
   const tamamlandi = req.body?.tamamlandi === true;
-  const { rows } = await sorgu(
-    "UPDATE gorevler SET tamamlandi = $1 WHERE id = $2 RETURNING baslik",
-    [tamamlandi, req.params.id]
+  const { rows, rowCount } = await sorgu(
+    "UPDATE gorevler SET tamamlandi = $1 WHERE id = $2 AND kullanici_id = $3 RETURNING baslik",
+    [tamamlandi, req.params.id, req.kullaniciId]
   );
+  if (!rowCount) return res.status(404).json({ hata: "Görev bulunamadı" });
 
-  if (tamamlandi && req.kullaniciId && rows[0]) {
+  if (tamamlandi) {
     await hareketKaydet(req.kullaniciId, "gorev", `"${rows[0].baslik}" görevini tamamladı`);
   }
   res.json({ ok: true });
 });
 
 router.delete("/:id", async (req, res) => {
-  await sorgu("DELETE FROM gorevler WHERE id = $1", [req.params.id]);
+  const { rowCount } = await sorgu("DELETE FROM gorevler WHERE id = $1 AND kullanici_id = $2", [
+    req.params.id,
+    req.kullaniciId,
+  ]);
+  if (!rowCount) return res.status(404).json({ hata: "Görev bulunamadı" });
   res.status(204).end();
 });
 
