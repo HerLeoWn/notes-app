@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { sorgu } from "../db.js";
 import { hareketKaydet } from "../lib/hareket.js";
+import { olayKaydet } from "../lib/calisma.js";
 
 const router = Router();
 
@@ -67,7 +68,13 @@ router.post("/", async (req, res) => {
     [req.kullaniciId, baslik, JSON.stringify({ icerik, kutular: [], oklar: [] }), simdi, simdi, konuId]
   );
 
-  // Başlık akışa yazılmaz, eşin bu notun adını göremesin
+  let dersId = null;
+  if (konuId) {
+    const { rows: k } = await sorgu("SELECT ders_id FROM konular WHERE id = $1", [konuId]);
+    dersId = k[0]?.ders_id ?? null;
+  }
+  await olayKaydet(req.kullaniciId, "not", { dersId, konuId, notId: rows[0].id });
+
   await hareketKaydet(req.kullaniciId, "not", "yeni bir not ekledi");
   res.status(201).json({ id: rows[0].id, baslik });
 });

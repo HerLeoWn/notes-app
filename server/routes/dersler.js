@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { sorgu } from "../db.js";
 import { bugunTarih, gunEkle } from "../lib/tarih.js";
+import { olayKaydet, konuOlayiSil } from "../lib/calisma.js";
 
 const router = Router();
 
@@ -165,26 +166,25 @@ router.post("/konu", async (req, res) => {
 });
 
 router.patch("/konu/:id", async (req, res) => {
-  const konuId = req.params.id;
+  const konuId = Number(req.params.id);
+  const { rows, rowCount } = await sorgu(
+    "SELECT id, ders_id FROM konular WHERE id = $1 AND kullanici_id = $2",
+    [konuId, req.kullaniciId]
+  );
+  if (!rowCount) return res.status(404).json({ hata: "Konu bulunamadı" });
+
   const ad = req.body?.ad ? String(req.body.ad).trim() : null;
   const tamamlandi = typeof req.body?.tamamlandi === "boolean" ? req.body.tamamlandi : null;
 
-  const konu = await sorgu("SELECT id FROM konular WHERE id = $1 AND kullanici_id = $2", [
-    konuId,
-    req.kullaniciId,
-  ]);
-  if (!konu.rowCount) return res.status(404).json({ hata: "Konu bulunamadı" });
-
   await sorgu(
-    `UPDATE konular
-     SET ad = COALESCE($1, ad), tamamlandi = COALESCE($2, tamamlandi)
+    `UPDATE konular SET ad = COALESCE($1, ad), tamamlandi = COALESCE($2, tamamlandi)
      WHERE id = $3 AND kullanici_id = $4`,
     [ad, tamamlandi, konuId, req.kullaniciId]
   );
 
-  // Tamamlanınca 1, 3 ve 7 gün sonrası için tekrar planla. Geri alınınca planı sil.
   if (tamamlandi !== null) {
     await sorgu("DELETE FROM tekrarlar WHERE konu_id = $1", [konuId]);
+
     if (tamamlandi) {
       const bugun = bugunTarih();
       for (const n of [1, 3, 7]) {
@@ -193,11 +193,15 @@ router.patch("/konu/:id", async (req, res) => {
           [req.kullaniciId, konuId, gunEkle(bugun, n)]
         );
       }
+      await olayKaydet(req.kullaniciId, "konu", { dersId: rows[0].ders_id, konuId });
+    } else {
+      await konuOlayiSil(req.kullaniciId, konuId);
     }
   }
 
   res.json({ ok: true });
 });
+
 router.delete("/konu/:id", async (req, res) => {
   await sorgu("DELETE FROM konular WHERE id = $1 AND kullanici_id = $2", [req.params.id, req.kullaniciId]);
   res.status(204).end();

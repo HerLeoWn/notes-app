@@ -83,6 +83,36 @@ export async function semayiKur() {
       bitis TEXT NOT NULL,
       aktif BOOLEAN NOT NULL DEFAULT TRUE
     );
+    CREATE TABLE IF NOT EXISTS calisma_odalari (
+        id SERIAL PRIMARY KEY,
+        baslatan_id INTEGER NOT NULL REFERENCES kullanicilar(id) ON DELETE CASCADE,
+        baslangic TEXT NOT NULL,
+        durum TEXT NOT NULL DEFAULT 'aktif',
+        bitis TEXT
+      );
+
+      CREATE TABLE IF NOT EXISTS calisma_katilimcilar (
+        id SERIAL PRIMARY KEY,
+        oda_id INTEGER NOT NULL REFERENCES calisma_odalari(id) ON DELETE CASCADE,
+        kullanici_id INTEGER NOT NULL REFERENCES kullanicilar(id) ON DELETE CASCADE,
+        katildi TEXT NOT NULL,
+        bitirdi TEXT,
+        panel_gorundu BOOLEAN NOT NULL DEFAULT FALSE,
+        UNIQUE (oda_id, kullanici_id)
+      );
+
+      CREATE TABLE IF NOT EXISTS calisma_olaylari (
+        id SERIAL PRIMARY KEY,
+        oda_id INTEGER NOT NULL REFERENCES calisma_odalari(id) ON DELETE CASCADE,
+        kullanici_id INTEGER NOT NULL REFERENCES kullanicilar(id) ON DELETE CASCADE,
+        tip TEXT NOT NULL,
+        ders_id INTEGER REFERENCES dersler(id) ON DELETE CASCADE,
+        konu_id INTEGER REFERENCES konular(id) ON DELETE CASCADE,
+        not_id INTEGER REFERENCES notlar(id) ON DELETE CASCADE,
+        zaman TEXT NOT NULL
+      );
+
+
     CREATE TABLE IF NOT EXISTS sinavlar (
         id SERIAL PRIMARY KEY,
         kullanici_id INTEGER NOT NULL REFERENCES kullanicilar(id) ON DELETE CASCADE,
