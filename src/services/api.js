@@ -106,5 +106,8 @@ export const api = {
   // Arkadaşlar
   arkadaslar: () => istek("/arkadaslar"),
   arkadasEkle: (id) => istek("/arkadaslar/ekle", "POST", { id }),
+  arkadasKabul: (id) => istek(`/arkadaslar/kabul/${id}`, "POST"),
+  arkadasReddet: (id) => istek(`/arkadaslar/reddet/${id}`, "POST"),
+  arkadasIstekIptal: (id) => istek(`/arkadaslar/istek/${id}`, "DELETE"),
   arkadasSil: (id) => istek(`/arkadaslar/${id}`, "DELETE"),
 };

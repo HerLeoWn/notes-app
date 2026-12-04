@@ -23,7 +23,7 @@ import { selamlama } from "@/features/ana-ekran/selamlama";
 const oturumdaGosterilen = new Set();
 
 export default function AnaEkran() {
-  const { kullanici, cikisYap } = useKullanici();
+  const { kullanici } = useKullanici();
   const toast = useToast();
 
   const [motivasyon, setMotivasyon] = useState(null);
@@ -119,14 +119,9 @@ export default function AnaEkran() {
 
   return (
     <Sayfa>
-      <View style={styles.ust}>
-        <Text style={theme.type.etiket}>
-          {selamlama()} {kullanici.ad}
-        </Text>
-        <Pressable onPress={cikisYap} hitSlop={12}>
-          <Text style={styles.cikis}>Çıkış</Text>
-        </Pressable>
-      </View>
+      <Text style={theme.type.etiket}>
+        {selamlama()} {kullanici.ad}
+      </Text>
 
       <Text style={[theme.type.baslik, styles.ustBosluk]}>Bugün ne üzerinde çalışalım?</Text>
 

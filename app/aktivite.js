@@ -21,6 +21,8 @@ export default function Aktivite() {
 
   const [ben, setBen] = useState(null);
   const [arkadaslar, setArkadaslar] = useState([]);
+  const [gelen, setGelen] = useState([]);
+  const [giden, setGiden] = useState([]);
   const [idGirdi, setIdGirdi] = useState("");
   const [gecmis, setGecmis] = useState([]);
   const [kisisel, setKisisel] = useState([]);
@@ -31,6 +33,8 @@ export default function Aktivite() {
       .then(([a, g, k, h]) => {
         setBen(a.ben);
         setArkadaslar(a.arkadaslar);
+        setGelen(a.gelen);
+        setGiden(a.giden);
         setGecmis(g);
         setKisisel(k);
         setHareketler(h);
@@ -44,16 +48,25 @@ export default function Aktivite() {
     }, [yenile])
   );
 
-  // Ortak panel kapanınca geçmiş yeniden çekilsin
   useEffect(() => {
     if (!calisma?.panelOdaId) yenile();
   }, [calisma?.panelOdaId, yenile]);
 
-  const arkadasEkle = async () => {
+  const islem = async (fn, basari) => {
+    try {
+      await fn();
+      if (basari) toast(basari);
+    } catch (e) {
+      toast(e.message, "hata");
+    }
+    yenile();
+  };
+
+  const istekGonder = async () => {
     if (!idGirdi.trim()) return;
     try {
-      const sonuc = await api.arkadasEkle(idGirdi.trim());
-      toast(`${sonuc.ad} arkadaş oldu`);
+      const s = await api.arkadasEkle(idGirdi.trim());
+      toast(s.durum === "arkadas" ? `${s.ad} ile arkadaş oldunuz` : `${s.ad} için istek gönderildi`);
       setIdGirdi("");
     } catch (e) {
       toast(e.message, "hata");
@@ -61,60 +74,32 @@ export default function Aktivite() {
     yenile();
   };
 
+  const kabulEt = (i) => islem(() => api.arkadasKabul(i.id), `${i.ad} arkadaş oldu`);
+  const reddet = (i) => islem(() => api.arkadasReddet(i.id), "İstek reddedildi");
+  const iptal = (i) => islem(() => api.arkadasIstekIptal(i.id), "İstek iptal edildi");
+
   const arkadasSil = async (a) => {
     if (!(await onayAl(`${a.ad} arkadaş listenden çıkarılsın mı?`))) return;
-    try {
-      await api.arkadasSil(a.id);
-      toast("Arkadaşlıktan çıkarıldı");
-    } catch (e) {
-      toast(e.message, "hata");
-    }
-    yenile();
+    islem(() => api.arkadasSil(a.id), "Arkadaşlıktan çıkarıldı");
   };
 
   const gecmisSil = async (o) => {
     if (!(await onayAl("Bu çalışma senin listenden kaldırılsın mı? Arkadaşının listesinde kalmaya devam eder."))) return;
-    try {
-      await api.calismaGecmisSil(o.id);
-      toast("Kaldırıldı");
-    } catch (e) {
-      toast(e.message, "hata");
-    }
-    yenile();
+    islem(() => api.calismaGecmisSil(o.id), "Kaldırıldı");
   };
 
   const gecmisTemizle = async () => {
     if (!(await onayAl("Ortak geçmişin tamamı senin listenden kaldırılsın mı?"))) return;
-    try {
-      await api.calismaGecmisTemizle();
-      toast("Ortak geçmiş temizlendi");
-    } catch (e) {
-      toast(e.message, "hata");
-    }
-    yenile();
+    islem(() => api.calismaGecmisTemizle(), "Ortak geçmiş temizlendi");
   };
 
-  const hareketSil = async (id) => {
-    try {
-      await api.hareketSil(id);
-    } catch (e) {
-      toast(e.message, "hata");
-    }
-    yenile();
-  };
+  const hareketSil = (id) => islem(() => api.hareketSil(id));
 
   const hareketleriTemizle = async () => {
     if (!(await onayAl("Tüm son hareketler silinsin mi?"))) return;
-    try {
-      await api.hareketleriTemizle();
-      toast("Hareketler temizlendi");
-    } catch (e) {
-      toast(e.message, "hata");
-    }
-    yenile();
+    islem(() => api.hareketleriTemizle(), "Hareketler temizlendi");
   };
 
-  // Kişisel çalışmayı güne göre gruplar
   const gunlere = kisisel.reduce((acc, o) => {
     const g = gunYazi(o.zaman);
     if (!acc[g]) acc[g] = [];
@@ -136,6 +121,7 @@ export default function Aktivite() {
       {/* Arkadaşlar */}
       <View style={styles.bolum}>
         <Text style={theme.type.etiket}>Arkadaşlar</Text>
+
         {ben && (
           <View style={styles.kimlik}>
             <Text style={styles.kimlikEtiket}>Senin ID'n</Text>
@@ -144,22 +130,62 @@ export default function Aktivite() {
             </Text>
           </View>
         )}
+
         <View style={styles.satir}>
           <TextInput
             value={idGirdi}
             onChangeText={setIdGirdi}
-            onSubmitEditing={arkadasEkle}
+            onSubmitEditing={istekGonder}
             placeholder="Ad#1234"
             placeholderTextColor={theme.colors.metinSolgun}
             autoCapitalize="none"
-            style={[styles.girdi, { flex: 1 }]}
+            style={[styles.girdi, { flex: 1, outlineStyle: "none" }]}
           />
-          <Pressable onPress={arkadasEkle} style={styles.buton}>
-            <Text style={styles.butonYazi}>Ekle</Text>
+          <Pressable onPress={istekGonder} style={styles.buton}>
+            <Text style={styles.butonYazi}>İstek gönder</Text>
           </Pressable>
         </View>
+
+        {gelen.length > 0 && (
+          <>
+            <Text style={styles.altBaslik}>Sana gelen istekler</Text>
+            {gelen.map((i) => (
+              <View key={i.id} style={styles.kart}>
+                <Text style={styles.kartBaslik}>
+                  {i.ad}#{i.etiket}
+                </Text>
+                <View style={styles.eylemler}>
+                  <Pressable onPress={() => kabulEt(i)} style={styles.kucukButon}>
+                    <Text style={styles.kucukButonYazi}>Kabul et</Text>
+                  </Pressable>
+                  <Pressable onPress={() => reddet(i)} hitSlop={8}>
+                    <Text style={styles.sil}>Reddet</Text>
+                  </Pressable>
+                </View>
+              </View>
+            ))}
+          </>
+        )}
+
+        {giden.length > 0 && (
+          <>
+            <Text style={styles.altBaslik}>Onay bekleyen istekler</Text>
+            {giden.map((i) => (
+              <View key={i.id} style={styles.kart}>
+                <Text style={styles.kartBaslik}>
+                  {i.ad}#{i.etiket}
+                </Text>
+                <Pressable onPress={() => iptal(i)} hitSlop={8}>
+                  <Text style={styles.sil}>İptal</Text>
+                </Pressable>
+              </View>
+            ))}
+          </>
+        )}
+
+        <Text style={styles.altBaslik}>Arkadaşların</Text>
         {arkadaslar.length === 0 ? (
-          <Text style={styles.bos}>Henüz arkadaş yok. Arkadaşının ID'sini yaz.</Text>
+          <Text style={styles.bos}>Henüz arkadaş yok. ID'ni paylaş, onayladığında burada görünür.</Text>
         ) : (
           arkadaslar.map((a) => (
             <View key={a.id} style={styles.kart}>
@@ -174,7 +200,7 @@ export default function Aktivite() {
         )}
       </View>
 
-      {/* Birlikte çalış ve kişisel çalışma */}
+      {/* Çalışma */}
       <View style={styles.bolum}>
         <Text style={theme.type.etiket}>Çalışma</Text>
         {calisma && (
@@ -264,6 +290,12 @@ const styles = StyleSheet.create({
   geri: { fontFamily: theme.fonts.yari, fontSize: 16, color: theme.colors.metinSolgun },
   bolum: { marginTop: theme.spacing.xl, gap: theme.spacing.sm },
   baslikSatir: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  altBaslik: {
+    fontFamily: theme.fonts.yari,
+    fontSize: 14,
+    color: theme.colors.metinSolgun,
+    marginTop: theme.spacing.sm,
+  },
   bos: { fontFamily: theme.fonts.normal, fontSize: 15, color: theme.colors.metinSolgun },
   kimlik: {
     backgroundColor: theme.colors.ikincilYumusak,
@@ -290,7 +322,7 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     paddingHorizontal: 18,
   },
-  butonYazi: { fontFamily: theme.fonts.kalin, fontSize: 15, color: "#FFFFFF" },
+  butonYazi: { fontFamily: theme.fonts.kalin, fontSize: 14, color: "#FFFFFF" },
   kart: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -304,5 +336,13 @@ const styles = StyleSheet.create({
   },
   kartBaslik: { fontFamily: theme.fonts.kalin, fontSize: 14, color: theme.colors.ikincil },
   satirYazi: { fontFamily: theme.fonts.normal, fontSize: 14, color: theme.colors.metinSolgun },
+  eylemler: { flexDirection: "row", alignItems: "center", gap: theme.spacing.md },
+  kucukButon: {
+    backgroundColor: theme.colors.vurgu,
+    borderRadius: 999,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+  },
+  kucukButonYazi: { fontFamily: theme.fonts.kalin, fontSize: 13, color: "#FFFFFF" },
   sil: { fontFamily: theme.fonts.yari, fontSize: 14, color: "#D9423A" },
 });

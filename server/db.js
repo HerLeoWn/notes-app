@@ -153,6 +153,14 @@ export async function semayiKur() {
         PRIMARY KEY (kullanici_id, arkadas_id)
       );
 
+      CREATE TABLE IF NOT EXISTS arkadas_istekleri (
+        id SERIAL PRIMARY KEY,
+        gonderen_id INTEGER NOT NULL REFERENCES kullanicilar(id) ON DELETE CASCADE,
+        alan_id INTEGER NOT NULL REFERENCES kullanicilar(id) ON DELETE CASCADE,
+        olusturma TEXT NOT NULL,
+        UNIQUE (gonderen_id, alan_id)
+      );
+
       ALTER TABLE gorevler ADD COLUMN IF NOT EXISTS konu_id INTEGER REFERENCES konular(id) ON DELETE SET NULL;
       ALTER TABLE notlar ADD COLUMN IF NOT EXISTS konu_id INTEGER REFERENCES konular(id) ON DELETE SET NULL;
   `);
