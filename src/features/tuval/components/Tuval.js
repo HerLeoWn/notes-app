@@ -13,16 +13,45 @@ const BASLANGIC_VP = { x: 60, y: 60, s: 1 };
 const OK_ETIKET_W = 170;
 const KARAKTER_SATIR = 24;
 const SATIR_YUK = 22;
+const GRID_BOYUT = 40; // Snap-to-grid aralığı
+const UNDO_LIMIT = 50; // Geri alma geçmişi sınırı
 
 const GIRDI_TEMIZ = WEB ? { outlineStyle: "none", borderWidth: 0 } : { borderWidth: 0 };
 
 const IPUCU = WEB
-  ? "Boş alana tıkla: yeni kutu · Alt + tekerlek: yakınlaştır"
+  ? "Boş alana tıkla: yeni kutu · Alt + tekerlek: yakınlaştır · Enter: düzenle · Esc: iptal · Tab: alt kutu · Ctrl+Z: geri al"
   : "Boş alana dokun: yeni kutu · İki parmak: yakınlaştır";
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 const sinirla = (v, min, max) => Math.max(min, Math.min(max, v));
 const dunyaya = (p, v) => ({ x: (p.x - v.x) / v.s, y: (p.y - v.y) / v.s });
+
+// Snap-to-grid yardımcı
+const gridSnap = (v) => Math.round(v / GRID_BOYUT) * GRID_BOYUT;
+
+// Undo geçmişi kaydet
+const yankiKaydet = (yanki, setYanki, setYankiIndex, yeniKutular, yeniOklar) => {
+  const yenis = yanki.slice(0, yankiIndex + 1);
+  yenis.push({ kutular: yeniKutular, oklar: yeniOklar });
+  if (yenis.length > UNDO_LIMIT) yenis.shift();
+  setYanki(yenis);
+  setYankiIndex(yenis.length - 1);
+};
+
+// Undo uygula
+const yankiGeriAl = (yanki, yankiIndex, setKutular, setOklar, setYankiIndex) => {
+  if (yankiIndex <= 0) return;
+  const onceki = yanki[yankiIndex - 1];
+  setKutular(onceki.kutular);
+  setOklar(onceki.oklar);
+  setYankiIndex(yankiIndex - 1);
+};
+
+// Undo tetikle (state güncellemelerinden önce çağrılmalı)
+const yankiTetikle = () => {
+  const { kutular: k, oklar: o } = durumRef.current;
+  yankiKaydet(yanki, setYanki, setYankiIndex, k, o);
+};
 
 // Metin uzadıkça kutu da uzar
 const kutuYuk = (k) =>
@@ -146,6 +175,39 @@ function Kutu({ kutu, r, olcek, secili, baglantiBekliyor, duzenleniyor, taslak, 
   );
 }
 
+// Yan panel bileşeni - uzun metinler için
+function YanPanel({ seciliKutu, seciliOk, metin, onMetinDegis, onKapat, onKaydet }) {
+  if (!seciliKutu && !seciliOk) return null;
+
+  const baslik = seciliKutu ? "Kutu Detayı" : "Ok Detayı (Soru)";
+  const placeholder = seciliKutu ? "Kutu içeriği..." : "Soru metni...";
+
+  return (
+    <View style={styles.yanPanel}>
+      <View style={styles.yanPanelUst}>
+        <Text style={styles.yanPanelBaslik}>{baslik}</Text>
+        <Pressable onPress={onKapat} hitSlop={10} style={styles.yanPanelKapat}>
+          <Text style={styles.yanPanelKapatYazi}>✕</Text>
+        </Pressable>
+      </View>
+      <TextInput
+        value={metin}
+        onChangeText={onMetinDegis}
+        multiline
+        placeholder={placeholder}
+        placeholderTextColor={theme.colors.metinSolgun}
+        selectionColor={theme.colors.vurgu}
+        underlineColorAndroid="transparent"
+        style={styles.yanPanelGirdi}
+        onBlur={() => {}}
+      />
+      <Pressable onPress={onKaydet} style={styles.yanPanelKaydet}>
+        <Text style={styles.yanPanelKaydetYazi}>Kaydet</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 export default function Tuval({ ilk, onKaydet }) {
   const [kutular, setKutular] = useState(ilk?.kutular ?? []);
   const [oklar, setOklar] = useState(ilk?.oklar ?? []);
@@ -155,8 +217,20 @@ export default function Tuval({ ilk, onKaydet }) {
   const [taslak, setTaslak] = useState("");
   const [vp, setVpState] = useState(BASLANGIC_VP);
   const [boyut, setBoyut] = useState({ w: 0, h: 0 });
-  const [tus, setTus] = useState({ bosluk: false, alt: false });
+  const [tus, setTus] = useState({ bosluk: false, alt: false, ctrl: false });
   const [surukleniyor, setSurukleniyor] = useState(false);
+  const [yanki, setYanki] = useState([]); // Undo geçmişi
+  const [yankiIndex, setYankiIndex] = useState(-1);
+  const [yanPanel, setYanPanel] = useState(null); // { tip: "kutu"|"ok", id }
+  const [yanPanelMetin, setYanPanelMetin] = useState("");
+
+  // İlk yüklemede yanki geçmişini başlat
+  useEffect(() => {
+    if (ilk?.kutular || ilk?.oklar) {
+      setYanki([{ kutular: ilk?.kutular ?? [], oklar: ilk?.oklar ?? [] }]);
+      setYankiIndex(0);
+    }
+  }, [ilk]);
 
   const vpRef = useRef(BASLANGIC_VP);
   const boyutRef = useRef({ w: 0, h: 0 });
@@ -206,6 +280,55 @@ export default function Tuval({ ilk, onKaydet }) {
         alt.current = true;
         setTus((t) => ({ ...t, alt: true }));
       }
+      if (e.key === "Control" || e.key === "Meta") {
+        e.preventDefault();
+        setTus((t) => ({ ...t, ctrl: true }));
+      }
+      // Enter: Seçili öğeyi düzenle
+      if (e.key === "Enter" && !metinAlaninda(e)) {
+        e.preventDefault();
+        const { secim: s, duzenle: d } = durumRef.current;
+        if (s && !d) {
+          duzenlemeyeAc(s.tip, s.id);
+        }
+      }
+      // Tab: Seçili kutudan alt kutu oluştur
+      if (e.key === "Tab" && !metinAlaninda(e)) {
+        e.preventDefault();
+        const { secim: s, kutular: k } = durumRef.current;
+        if (s?.tip === "kutu") {
+          const ebeveyn = k.find((x) => x.id === s.id);
+          if (ebeveyn) {
+            yankiTetikle();
+            const id = uid();
+            setKutular((o) => [
+              ...o,
+              { id, x: gridSnap(ebeveyn.x + KUTU_W + 40), y: gridSnap(ebeveyn.y), metin: "" },
+            ]);
+            setOklar((o) => [...o, { id: uid(), from: s.id, to: id, soru: "" }]);
+            setSecim({ tip: "kutu", id });
+          }
+        }
+      }
+      // Ctrl+Z / Cmd+Z: Geri al
+      if ((e.key === "z" || e.key === "Z") && (e.ctrlKey || e.metaKey) && !e.shiftKey && !metinAlaninda(e)) {
+        e.preventDefault();
+        if (yankiIndex > 0) {
+          const onceki = yanki[yankiIndex - 1];
+          setKutular(onceki.kutular);
+          setOklar(onceki.oklar);
+          setYankiIndex(yankiIndex - 1);
+        }
+      }
+      // Escape: Düzenlemeyi iptal / Seçimi temizle
+      if (e.key === "Escape") {
+        e.preventDefault();
+        if (durumRef.current.duzenle) {
+          duzenlemeKapat();
+        } else if (durumRef.current.secim) {
+          setSecim(null);
+        }
+      }
     };
     const birak = (e) => {
       if (e.code === "Space") {
@@ -216,11 +339,14 @@ export default function Tuval({ ilk, onKaydet }) {
         alt.current = false;
         setTus((t) => ({ ...t, alt: false }));
       }
+      if (e.key === "Control" || e.key === "Meta") {
+        setTus((t) => ({ ...t, ctrl: false }));
+      }
     };
     const sifirla = () => {
       bosluk.current = false;
       alt.current = false;
-      setTus({ bosluk: false, alt: false });
+      setTus({ bosluk: false, alt: false, ctrl: false });
     };
 
     window.addEventListener("keydown", bas);
@@ -231,7 +357,7 @@ export default function Tuval({ ilk, onKaydet }) {
       window.removeEventListener("keyup", birak);
       window.removeEventListener("blur", sifirla);
     };
-  }, []);
+  }, [yanki, yankiIndex]);
 
   // Web tekerlek zoom
   useEffect(() => {
@@ -290,6 +416,7 @@ export default function Tuval({ ilk, onKaydet }) {
   };
 
   const kutuSil = (id) => {
+    yankiTetikle();
     setKutular((o) => o.filter((k) => k.id !== id));
     setOklar((o) => o.filter((x) => x.from !== id && x.to !== id));
     setSecim(null);
@@ -297,6 +424,7 @@ export default function Tuval({ ilk, onKaydet }) {
   };
 
   const okSil = (id) => {
+    yankiTetikle();
     setOklar((o) => o.filter((x) => x.id !== id));
     setSecim(null);
     if (durumRef.current.duzenle?.id === id) duzenlemeKapat();
@@ -310,6 +438,10 @@ export default function Tuval({ ilk, onKaydet }) {
     } else {
       setOklar((o) => o.map((x) => (x.id === duzenle.id ? { ...x, soru: t } : x)));
     }
+    // Yan panel metnini de güncelle
+    if (yanPanel?.tip === duzenle.tip && yanPanel.id === duzenle.id) {
+      setYanPanelMetin(t);
+    }
     duzenlemeKapat();
   };
 
@@ -321,23 +453,35 @@ export default function Tuval({ ilk, onKaydet }) {
     duzenlemeKapat();
   };
 
-  const kutuHareket = (id, x, y) =>
-    setKutular((o) => o.map((k) => (k.id === id ? { ...k, x, y } : k)));
+  const kutuHareket = (id, x, y) => {
+    const gx = gridSnap(x);
+    const gy = gridSnap(y);
+    setKutular((o) => o.map((k) => (k.id === id ? { ...k, x: gx, y: gy } : k)));
+  };
 
   const kutuDokun = (id) => {
     if (degisiklikVar()) return;
-    const { baglanti: bk, duzenle: d, oklar: O } = durumRef.current;
+    const { baglanti: bk, duzenle: d, secim: s, oklar: O } = durumRef.current;
     if (bk) {
       if (bk !== id) {
         const zatenVar = O.some((o) => o.from === bk && o.to === id);
-        if (!zatenVar) setOklar((o) => [...o, { id: uid(), from: bk, to: id, soru: "" }]);
+        if (!zatenVar) {
+          yankiTetikle();
+          setOklar((o) => [...o, { id: uid(), from: bk, to: id, soru: "" }]);
+        }
         setSecim({ tip: "kutu", id });
       }
       setBaglanti(null);
       return;
     }
     if (d?.tip === "kutu" && d.id === id) return;
-    duzenlemeyeAc("kutu", id);
+    // Seçili ama düzenleme YOKSA → 2. tıkta düzenlemeye aç
+    if (s?.tip === "kutu" && s.id === id && !d) {
+      duzenlemeyeAc("kutu", id);
+      return;
+    }
+    // Aksi halde sadece seç
+    setSecim({ tip: "kutu", id });
   };
 
   const okDokun = (id) => {
@@ -346,8 +490,15 @@ export default function Tuval({ ilk, onKaydet }) {
       setBaglanti(null);
       return;
     }
-    if (durumRef.current.duzenle?.id === id) return;
-    duzenlemeyeAc("ok", id);
+    const { duzenle: d, secim: s } = durumRef.current;
+    if (d?.id === id) return;
+    // Seçili ama düzenleme YOKSA → 2. tıkta düzenlemeye aç
+    if (s?.tip === "ok" && s.id === id && !d) {
+      duzenlemeyeAc("ok", id);
+      return;
+    }
+    // Aksi halde sadece seç
+    setSecim({ tip: "ok", id });
   };
 
   const tuvalDokun = (p) => {
@@ -365,10 +516,14 @@ export default function Tuval({ ilk, onKaydet }) {
       setSecim(null);
       return;
     }
+    yankiTetikle();
     const dn = dunyaya(p, vpRef.current);
     const id = uid();
-    setKutular((o) => [...o, { id, x: Math.round(dn.x), y: Math.round(dn.y), metin: "" }]);
-    duzenlemeyeAc("kutu", id);
+    const gx = gridSnap(dn.x);
+    const gy = gridSnap(dn.y);
+    setKutular((o) => [...o, { id, x: gx, y: gy, metin: "" }]);
+    // Sadece seç, düzenleme AÇMA - kullanıcı tekrar tıklarsa düzenler
+    setSecim({ tip: "kutu", id });
   };
 
   // =========================
@@ -500,6 +655,17 @@ export default function Tuval({ ilk, onKaydet }) {
   const secKutu = !duzenle && secim?.tip === "kutu" ? kutular.find((k) => k.id === secim.id) : null;
   const secOk = !duzenle && secim?.tip === "ok" ? oklar.find((o) => o.id === secim.id) : null;
 
+  const yanPanelKapat = () => setYanPanel(null);
+  const yanPanelKaydet = () => {
+    if (!yanPanel) return;
+    if (yanPanel.tip === "kutu") {
+      setKutular((o) => o.map((k) => (k.id === yanPanel.id ? { ...k, metin: yanPanelMetin } : k)));
+    } else {
+      setOklar((o) => o.map((x) => (x.id === yanPanel.id ? { ...x, soru: yanPanelMetin } : x)));
+    }
+    setYanPanel(null);
+  };
+
   const imlec = WEB
     ? surukleniyor
       ? "grabbing"
@@ -534,6 +700,18 @@ export default function Tuval({ ilk, onKaydet }) {
         <Pressable onPress={() => setBaglanti(secKutu.id)} style={styles.barButon}>
           <Text style={styles.barButonYazi}>Ok bağla</Text>
         </Pressable>
+        <Pressable onPress={() => duzenlemeyeAc("kutu", secKutu.id)} style={styles.barButon}>
+          <Text style={styles.barButonYazi}>Düzenle</Text>
+        </Pressable>
+        <Pressable
+          onPress={() => {
+            setYanPanel({ tip: "kutu", id: secKutu.id });
+            setYanPanelMetin(secKutu.metin || "");
+          }}
+          style={styles.barButon}
+        >
+          <Text style={styles.barButonYazi}>Detay</Text>
+        </Pressable>
         <Pressable onPress={() => kutuSil(secKutu.id)} hitSlop={8} style={styles.barSilAlan}>
           <Text style={styles.barSil}>Sil</Text>
         </Pressable>
@@ -542,6 +720,18 @@ export default function Tuval({ ilk, onKaydet }) {
   } else if (secOk) {
     altBarIcerik = (
       <View style={styles.barSatir}>
+        <Pressable onPress={() => duzenlemeyeAc("ok", secOk.id)} style={styles.barButon}>
+          <Text style={styles.barButonYazi}>Düzenle</Text>
+        </Pressable>
+        <Pressable
+          onPress={() => {
+            setYanPanel({ tip: "ok", id: secOk.id });
+            setYanPanelMetin(secOk.soru || "");
+          }}
+          style={styles.barButon}
+        >
+          <Text style={styles.barButonYazi}>Detay</Text>
+        </Pressable>
         <Pressable onPress={() => okSil(secOk.id)} hitSlop={8} style={styles.barSilAlan}>
           <Text style={styles.barSil}>Oku sil</Text>
         </Pressable>
@@ -553,6 +743,17 @@ export default function Tuval({ ilk, onKaydet }) {
 
   return (
     <View style={styles.kok}>
+      {/* Yan Panel (Sağ tarafta açılır) */}
+      {yanPanel && (
+        <YanPanel
+          seciliKutu={yanPanel.tip === "kutu" ? secKutu : null}
+          seciliOk={yanPanel.tip === "ok" ? secOk : null}
+          metin={yanPanelMetin}
+          onMetinDegis={setYanPanelMetin}
+          onKapat={yanPanelKapat}
+          onKaydet={yanPanelKaydet}
+        />
+      )}
       <View
         ref={kapRef}
         onLayout={onLayout}
@@ -818,5 +1019,78 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: theme.colors.metinSolgun,
     textAlign: "center",
+  },
+
+  // Yan Panel Stilleri
+  yanPanel: {
+    position: "absolute",
+    right: 0,
+    top: 0,
+    bottom: 90, // altBar için boşluk
+    width: 320,
+    backgroundColor: theme.colors.kart,
+    borderLeftWidth: 1,
+    borderLeftColor: theme.colors.sinir,
+    borderTopLeftRadius: theme.radius.kart,
+    borderBottomLeftRadius: theme.radius.kart,
+    shadowColor: theme.colors.ikincil,
+    shadowOpacity: 0.15,
+    shadowRadius: 20,
+    shadowOffset: { width: -4, height: 0 },
+    elevation: 4,
+    zIndex: 50,
+    padding: theme.spacing.md,
+  },
+  yanPanelUst: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: theme.spacing.md,
+    paddingBottom: theme.spacing.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.sinir,
+  },
+  yanPanelBaslik: {
+    fontFamily: theme.fonts.kalin,
+    fontSize: 16,
+    color: theme.colors.ikincil,
+  },
+  yanPanelKapat: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: theme.colors.ikincilYumusak,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  yanPanelKapatYazi: {
+    fontFamily: theme.fonts.kalin,
+    fontSize: 16,
+    color: theme.colors.ikincil,
+  },
+  yanPanelGirdi: {
+    flex: 1,
+    fontFamily: theme.fonts.normal,
+    fontSize: 15,
+    lineHeight: 24,
+    color: theme.colors.ikincil,
+    backgroundColor: theme.colors.tuvalZemin,
+    borderRadius: theme.radius.buton,
+    padding: theme.spacing.md,
+    borderWidth: 1,
+    borderColor: theme.colors.sinir,
+    textAlignVertical: "top",
+    marginBottom: theme.spacing.md,
+  },
+  yanPanelKaydet: {
+    backgroundColor: theme.colors.vurgu,
+    borderRadius: theme.radius.buton,
+    paddingVertical: 12,
+    alignItems: "center",
+  },
+  yanPanelKaydetYazi: {
+    fontFamily: theme.fonts.kalin,
+    fontSize: 14,
+    color: "#FFFFFF",
   },
 });
