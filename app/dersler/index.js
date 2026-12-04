@@ -7,6 +7,7 @@ import { useToast } from "@/shared/toast/ToastContext";
 import { onayAl } from "@/shared/onayAl";
 import Sayfa from "@/shared/components/Sayfa";
 import SinavCizgisi from "@/features/dersler/components/SinavCizgisi";
+import DersEkleFormu from "@/features/dersler/components/DersEkleFormu";
 import { sinaviKalanGun, aciliyet } from "@/features/dersler/utils";
 
 export default function Dersler() {
@@ -26,7 +27,7 @@ export default function Dersler() {
     }, [yenile])
   );
 
-  // Başarılıysa true döner, form temizlemesi buna göre yapılır
+  // Başarılıysa true döner, formlar buna göre temizlenir
   const islem = async (fn, basari) => {
     try {
       await fn();
@@ -67,6 +68,9 @@ export default function Dersler() {
     if (ok) setSerbestAd("");
   };
 
+  const sinavaDersEkle = (sinavId) => (grup, metin) =>
+    islem(() => api.topluDersEkle(sinavId, grup, metin), "Dersler eklendi");
+
   const geri = () => (router.canGoBack() ? router.back() : router.replace("/"));
   const serbestDersler = veri.dersler.filter((d) => !d.sinav_id);
 
@@ -87,7 +91,7 @@ export default function Dersler() {
         <TextInput
           value={sinavAd}
           onChangeText={setSinavAd}
-          placeholder="Örn. YKS 2027"
+          placeholder="Örn. Anadolu Üniversitesi Sınavı"
           placeholderTextColor={theme.colors.metinSolgun}
           style={styles.girdi}
         />
@@ -107,6 +111,7 @@ export default function Dersler() {
         const kalan = sinaviKalanGun(s.tarih);
         const a = aciliyet(kalan);
         const dersler = veri.dersler.filter((d) => d.sinav_id === s.id);
+        const gruplar = [...new Set(dersler.map((d) => d.grup))];
 
         const kalanYazi =
           kalan === null
@@ -129,25 +134,14 @@ export default function Dersler() {
               </Pressable>
             </View>
 
-            <View style={styles.satirButonlar}>
-              {["TYT", "AYT"].map((grup) => (
-                <Pressable
-                  key={grup}
-                  onPress={() => islem(() => api.hazirDersEkle(s.id, grup), `${grup} dersleri eklendi`)}
-                  style={styles.ikincilButon}
-                >
-                  <Text style={styles.ikincilYazi}>{grup} derslerini ekle</Text>
-                </Pressable>
-              ))}
-            </View>
+            <DersEkleFormu mevcutGruplar={gruplar} onEkle={sinavaDersEkle(s.id)} />
 
-            {["TYT", "AYT"].map((grup) => {
-              const liste = dersler.filter((d) => d.grup === grup);
-              if (liste.length === 0) return null;
-              return (
-                <View key={grup} style={{ marginTop: theme.spacing.md }}>
-                  <Text style={theme.type.etiket}>{grup}</Text>
-                  {liste.map((d) => (
+            {gruplar.map((g) => (
+              <View key={g} style={{ marginTop: theme.spacing.md }}>
+                <Text style={theme.type.etiket}>{g}</Text>
+                {dersler
+                  .filter((d) => d.grup === g)
+                  .map((d) => (
                     <DersKarti
                       key={d.id}
                       ders={d}
@@ -155,9 +149,8 @@ export default function Dersler() {
                       onSil={() => dersSil(d)}
                     />
                   ))}
-                </View>
-              );
-            })}
+              </View>
+            ))}
           </View>
         );
       })}
@@ -235,14 +228,6 @@ const styles = StyleSheet.create({
     marginTop: theme.spacing.sm,
   },
   butonYazi: { fontFamily: theme.fonts.kalin, fontSize: 15, color: "#FFFFFF" },
-  satirButonlar: { flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.sm, marginTop: theme.spacing.sm },
-  ikincilButon: {
-    backgroundColor: theme.colors.ikincilYumusak,
-    borderRadius: theme.radius.buton,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-  },
-  ikincilYazi: { fontFamily: theme.fonts.yari, fontSize: 14, color: theme.colors.ikincil },
   dersKart: {
     flexDirection: "row",
     alignItems: "center",

@@ -3,19 +3,16 @@ import { sorgu } from "../db.js";
 
 const router = Router();
 
-const HAZIR = {
-  TYT: [
-    "Türkçe", "Matematik", "Fizik", "Kimya", "Biyoloji", "Tarih",
-    "Coğrafya", "Felsefe", "Din Kültürü ve Ahlak Bilgisi",
-  ],
-  AYT: [
-    "Matematik", "Fizik", "Kimya", "Biyoloji", "Edebiyat", "Tarih-1",
-    "Tarih-2", "Coğrafya-1", "Coğrafya-2", "Felsefe Grubu",
-    "Din Kültürü ve Ahlak Bilgisi",
-  ],
-};
-
 const tarihGecerli = (t) => !t || /^\d{4}-\d{2}-\d{2}$/.test(t);
+const grupTemizle = (g) => String(g ?? "").trim().slice(0, 30) || "Genel";
+
+async function sinavSahibiMi(sinavId, kullaniciId) {
+  const { rowCount } = await sorgu("SELECT 1 FROM sinavlar WHERE id = $1 AND kullanici_id = $2", [
+    sinavId,
+    kullaniciId,
+  ]);
+  return rowCount > 0;
+}
 
 // Sınavlar ve dersler, her dersin konu ilerlemesiyle birlikte
 router.get("/", async (req, res) => {
@@ -29,7 +26,7 @@ router.get("/", async (req, res) => {
        (SELECT COUNT(*)::int FROM konular k WHERE k.ders_id = d.id AND k.tamamlandi) AS tamam
      FROM dersler d
      WHERE d.kullanici_id = $1
-     ORDER BY d.grup, d.id`,
+     ORDER BY d.id`,
     [req.kullaniciId]
   );
   res.json({ sinavlar: sinavlar.rows, dersler: dersler.rows });
@@ -72,47 +69,47 @@ router.delete("/sinav/:id", async (req, res) => {
   res.status(204).end();
 });
 
-
-// TYT ya da AYT'nin hazır ders listesini ekler, zaten olanları tekrar eklemez
-router.post("/hazir", async (req, res) => {
+// Bir sınava birden fazla ders ekler. Her satır bir ders. Aynı isimdeki dersler atlanır.
+router.post("/toplu", async (req, res) => {
   const sinavId = Number(req.body?.sinavId);
-  const grup = req.body?.grup;
-  if (!HAZIR[grup]) return res.status(400).json({ hata: "Grup TYT ya da AYT olmalı" });
+  const grup = grupTemizle(req.body?.grup);
+  const satirlar = String(req.body?.dersler ?? "")
+    .split(/[\n,]/)
+    .map((s) => s.trim())
+    .filter(Boolean);
 
-  const sinav = await sorgu("SELECT id FROM sinavlar WHERE id = $1 AND kullanici_id = $2", [
-    sinavId,
-    req.kullaniciId,
-  ]);
-  if (!sinav.rowCount) return res.status(404).json({ hata: "Sınav bulunamadı" });
+  if (satirlar.length === 0) return res.status(400).json({ hata: "En az bir ders yaz" });
+  if (!(await sinavSahibiMi(sinavId, req.kullaniciId))) {
+    return res.status(404).json({ hata: "Sınav bulunamadı" });
+  }
 
-  const mevcut = await sorgu("SELECT ad FROM dersler WHERE sinav_id = $1 AND grup = $2", [
-    sinavId,
-    grup,
-  ]);
-  const varOlanlar = new Set(mevcut.rows.map((r) => r.ad));
+  const mevcut = await sorgu("SELECT LOWER(ad) AS ad FROM dersler WHERE sinav_id = $1", [sinavId]);
+  const kayitli = new Set(mevcut.rows.map((r) => r.ad));
+  const simdi = new Date().toISOString();
+  let eklenen = 0;
 
-  for (const ad of HAZIR[grup]) {
-    if (varOlanlar.has(ad)) continue;
+  for (const ad of [...new Set(satirlar)]) {
+    const anahtar = ad.toLowerCase();
+    if (kayitli.has(anahtar)) continue;
     await sorgu(
       "INSERT INTO dersler (kullanici_id, sinav_id, ad, grup, olusturma) VALUES ($1, $2, $3, $4, $5)",
-      [req.kullaniciId, sinavId, ad, grup, new Date().toISOString()]
+      [req.kullaniciId, sinavId, ad.slice(0, 60), grup, simdi]
     );
+    kayitli.add(anahtar);
+    eklenen++;
   }
-  res.status(201).json({ ok: true });
+  res.status(201).json({ eklenen });
 });
 
+// Serbest ders (sınava bağlı değil) ya da tek bir ders
 router.post("/", async (req, res) => {
   const ad = String(req.body?.ad ?? "").trim();
-  const grup = ["TYT", "AYT"].includes(req.body?.grup) ? req.body.grup : "Serbest";
+  const grup = grupTemizle(req.body?.grup);
   const sinavId = req.body?.sinavId ? Number(req.body.sinavId) : null;
   if (!ad) return res.status(400).json({ hata: "Ders adı gerekli" });
 
-  if (sinavId) {
-    const sinav = await sorgu("SELECT id FROM sinavlar WHERE id = $1 AND kullanici_id = $2", [
-      sinavId,
-      req.kullaniciId,
-    ]);
-    if (!sinav.rowCount) return res.status(404).json({ hata: "Sınav bulunamadı" });
+  if (sinavId && !(await sinavSahibiMi(sinavId, req.kullaniciId))) {
+    return res.status(404).json({ hata: "Sınav bulunamadı" });
   }
 
   const { rows } = await sorgu(
@@ -127,7 +124,7 @@ router.delete("/:id", async (req, res) => {
   res.status(204).end();
 });
 
-// Bir dersin tüm konuları, düz liste. Ağaca çevirme ön yüzde yapılıyor.
+// Bir dersin tüm konuları, düz liste
 router.get("/:dersId/konular", async (req, res) => {
   const { rows } = await sorgu(
     `SELECT id, ad, ust_id, tamamlandi FROM konular
@@ -179,7 +176,6 @@ router.patch("/konu/:id", async (req, res) => {
   res.json({ ok: true });
 });
 
-// Alt konular veritabanındaki ON DELETE CASCADE ile birlikte silinir
 router.delete("/konu/:id", async (req, res) => {
   await sorgu("DELETE FROM konular WHERE id = $1 AND kullanici_id = $2", [req.params.id, req.kullaniciId]);
   res.status(204).end();

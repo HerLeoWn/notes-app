@@ -62,7 +62,8 @@ export const api = {
   dersler: () => istek("/dersler"),
   sinavEkle: (ad, tarih) => istek("/dersler/sinav", "POST", { ad, tarih }),
   sinavGuncelle: (id, ad, tarih) => istek(`/dersler/sinav/${id}`, "PUT", { ad, tarih }),
-  hazirDersEkle: (sinavId, grup) => istek("/dersler/hazir", "POST", { sinavId, grup }),
+  topluDersEkle: (sinavId, grup, dersler) =>
+  istek("/dersler/toplu", "POST", { sinavId, grup, dersler }),
   dersEkle: (ad, grup, sinavId) => istek("/dersler", "POST", { ad, grup, sinavId }),
   dersSil: (id) => istek(`/dersler/${id}`, "DELETE"),
   konular: (dersId) => istek(`/dersler/${dersId}/konular`),
