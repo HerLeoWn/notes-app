@@ -13,16 +13,16 @@ const renkler = {
 
 export function ToastProvider({ children }) {
   const [mesaj, setMesaj] = useState(null);
-  const opaklik = useRef(new Animated.Value(0)).current;
+  const opaklik = useRef(new Animated.Value(0));
   const zamanlayici = useRef(null);
 
   const goster = useCallback(
     (metin, tip = "basari") => {
       clearTimeout(zamanlayici.current);
       setMesaj({ metin, tip });
-      Animated.timing(opaklik, { toValue: 1, duration: 200, useNativeDriver: yerelSurucu }).start();
+      Animated.timing(opaklik.current, { toValue: 1, duration: 200, useNativeDriver: yerelSurucu }).start();
       zamanlayici.current = setTimeout(() => {
-        Animated.timing(opaklik, { toValue: 0, duration: 250, useNativeDriver: yerelSurucu }).start(
+        Animated.timing(opaklik.current, { toValue: 0, duration: 250, useNativeDriver: yerelSurucu }).start(
           () => setMesaj(null)
         );
       }, 2600);
@@ -38,7 +38,7 @@ export function ToastProvider({ children }) {
           <Animated.View
             style={[
               styles.kutu,
-              { opacity: opaklik, backgroundColor: renkler[mesaj.tip] ?? renkler.basari },
+              { opacity: opaklik.current, backgroundColor: renkler[mesaj.tip] ?? renkler.basari },
             ]}
           >
             <Text style={styles.yazi}>{mesaj.metin}</Text>

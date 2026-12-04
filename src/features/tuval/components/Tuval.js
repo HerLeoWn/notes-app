@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { View, Text, TextInput, Pressable, StyleSheet, PanResponder, Platform, useColorScheme } from "react-native";
-import Svg, { Line, Polygon } from "react-native-svg";
+import { View, Text, TextInput, Pressable, StyleSheet, PanResponder, Platform } from "react-native";
+import Svg, { Path, Polygon } from "react-native-svg";
 import { theme, temayiSec } from "@/theme";
 import TuvalPomodoro from "./TuvalPomodoro";
 import { useCalismaCtx } from "@/features/calisma/CalismaContext";
@@ -38,36 +38,84 @@ const kutuEkranRect = (k, V) => ({
   h: kutuYuk(k) * V.s,
 });
 
+// FIGMA TARZI BEZIER OK HESAPLAMASI
 // İki kutu arasındaki ok, kutuların birbirine bakan kenarından çıkar.
-// Yatay mesafe baskınsa sağ/sol kenar, dikey baskınsa üst/alt kenar kullanılır.
-function okNoktalari(a, b) {
+// Yumuşak kubik bezier eğrisi ile Figma benzeri akıcı geçiş.
+function okYolu(a, b) {
+  // a, b = { x, y, w, h } - ekran koordinatları
   const dx = b.x - a.x;
   const dy = b.y - a.y;
-  let x1, y1, x2, y2;
+  let x1, y1, x2, y2, kenarA, kenarB;
+
+  // Hangi kenarlardan çıkacağını belirle (yatay mı dikey mi baskın)
   if (Math.abs(dx) >= Math.abs(dy)) {
+    // Yatay bağlantı - sağ/sol kenarlar
     const yon = dx >= 0 ? 1 : -1;
+    kenarA = "sag-sol";
+    kenarB = "sol-sag";
     x1 = a.x + (yon * a.w) / 2;
     y1 = a.y;
     x2 = b.x - (yon * b.w) / 2;
     y2 = b.y;
   } else {
+    // Dikey bağlantı - üst/alt kenarlar
     const yon = dy >= 0 ? 1 : -1;
+    kenarA = "alt-ust";
+    kenarB = "ust-alt";
     x1 = a.x;
     y1 = a.y + (yon * a.h) / 2;
     x2 = b.x;
     y2 = b.y - (yon * b.h) / 2;
   }
-  const aci = Math.atan2(y2 - y1, x2 - x1);
-  const u = 11;
-  const sol = [x2 - u * Math.cos(aci - 0.42), y2 - u * Math.sin(aci - 0.42)];
-  const sag = [x2 - u * Math.cos(aci + 0.42), y2 - u * Math.sin(aci + 0.42)];
+
+  // Figma tarzı kontrol noktaları - mesafenin %50'sinde, yumuşak eğri
+  const mesafe = Math.hypot(x2 - x1, y2 - y1);
+  const kontrolMesafesi = Math.max(mesafe * 0.5, 60); // Minimum 60px kontrol mesafesi
+
+  let cx1, cy1, cx2, cy2;
+
+  if (Math.abs(dx) >= Math.abs(dy)) {
+    // Yatay: kontrol noktaları yatay düzlemde
+    const yon = dx >= 0 ? 1 : -1;
+    cx1 = x1 + yon * kontrolMesafesi;
+    cy1 = y1;
+    cx2 = x2 - yon * kontrolMesafesi;
+    cy2 = y2;
+  } else {
+    // Dikey: kontrol noktaları dikey düzlemde
+    const yon = dy >= 0 ? 1 : -1;
+    cx1 = x1;
+    cy1 = y1 + yon * kontrolMesafesi;
+    cx2 = x2;
+    cy2 = y2 - yon * kontrolMesafesi;
+  }
+
+  // SVG Path: M x1 y1 C cx1 cy1 cx2 cy2 x2 y2
+  const yol = `M ${x1} ${y1} C ${cx1} ${cy1} ${cx2} ${cy2} ${x2} ${y2}`;
+
+  // Ok ucu için açı hesapla (eğrinin sonundaki teğet)
+  // Kübik bezier'in sonundaki türev: P3 - P2 yönünde
+  const aci = Math.atan2(y2 - cy2, x2 - cx2);
+  const u = 10; // Ok boyutu
+  const sol = [x2 - u * Math.cos(aci - 0.5), y2 - u * Math.sin(aci - 0.5)];
+  const sag = [x2 - u * Math.cos(aci + 0.5), y2 - u * Math.sin(aci + 0.5)];
+
+  // Etiket için orta nokta (eğri üzerindeki t=0.5 noktası - yaklaşık)
+  // Daha doğru: t=0.5 için De Casteljau
+  const mx = lerp(lerp(lerp(x1, cx1, 0.5), lerp(cx1, cx2, 0.5), 0.5), lerp(lerp(cx1, cx2, 0.5), lerp(cx2, x2, 0.5), 0.5), 0.5);
+  const my = lerp(lerp(lerp(y1, cy1, 0.5), lerp(cy1, cy2, 0.5), 0.5), lerp(lerp(cy1, cy2, 0.5), lerp(cy2, y2, 0.5), 0.5), 0.5);
+
   return {
-    x1,
-    y1,
-    x2,
-    y2,
+    yol,
     ucgen: `${x2},${y2} ${sol[0]},${sol[1]} ${sag[0]},${sag[1]}`,
+    orta: { x: mx, y: my },
+    aci,
   };
+}
+
+// Linear interpolation helper
+function lerp(a, b, t) {
+  return a + (b - a) * t;
 }
 
 function Kutu({ kutu, r, olcek, secili, baglantiBekliyor, duzenleniyor, taslak, onTaslak, colors }) {
@@ -84,10 +132,30 @@ function Kutu({ kutu, r, olcek, secili, baglantiBekliyor, duzenleniyor, taslak, 
           minHeight: r.h,
           paddingHorizontal: 14 * olcek,
           paddingVertical: 10 * olcek,
-          borderRadius: 18 * olcek,
+          borderRadius: 16 * olcek,
+          backgroundColor: colors.tuvalKutu,
+          borderWidth: 1,
+          borderColor: colors.tuvalKenar,
+          shadowColor: colors.tuvalGolge.split(",")[0].replace("rgba(", "").replace(")", ""),
+          shadowOpacity: 0.08,
+          shadowRadius: 12,
+          shadowOffset: { width: 0, height: 4 },
+          elevation: 2,
         },
-        secili && styles.kutuSecili,
-        baglantiBekliyor && styles.kutuBaglanti,
+        secili && {
+          borderWidth: 2,
+          borderColor: colors.tuvalKenarSecili,
+          shadowColor: colors.tuvalGolgeSecili.split(",")[0].replace("rgba(", "").replace(")", ""),
+          shadowOpacity: 0.15,
+          shadowRadius: 16,
+          shadowOffset: { width: 0, height: 6 },
+          elevation: 4,
+        },
+        baglantiBekliyor && {
+          backgroundColor: colors.tuvalBaglantiBekliyor,
+          borderColor: colors.tuvalBaglantiKenar,
+          borderWidth: 2,
+        },
       ]}
     >
       {duzenleniyor ? (
@@ -106,7 +174,7 @@ function Kutu({ kutu, r, olcek, secili, baglantiBekliyor, duzenleniyor, taslak, 
       ) : (
         <Text
           selectable={false}
-          style={[styles.kutuMetin, { fontSize: yazi }, !kutu.metin && styles.soluk]}
+          style={[styles.kutuMetin, { fontSize: yazi, color: colors.tuvalMetin }, !kutu.metin && { color: colors.tuvalMetinSoluk }]}
         >
           {kutu.metin || "Yazmak için dokun"}
         </Text>
@@ -152,7 +220,7 @@ export default function Tuval({ ilk, onDegisti }) {
       return;
     }
     onDegisti?.({ kutular, oklar });
-  }, [kutular, oklar]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [kutular, oklar]);
 
   // Yalnızca yakınlaştırma sınırlanır. Konum için sınır yok, alan sonsuz.
   const setVp = (v) => {
@@ -352,17 +420,18 @@ export default function Tuval({ ilk, onDegisti }) {
     let hedef = { tip: "tuval" };
 
     if (!modKaydir && !modYakinlas) {
+      // Önce ok etiketlerine bak (daha üstte)
       for (const ok of [...O].reverse()) {
         const a = K.find((k) => k.id === ok.from);
         const b = K.find((k) => k.id === ok.to);
         if (!a || !b) continue;
-        const g = okNoktalari(kutuEkranRect(a, V), kutuEkranRect(b, V));
-        const orta = { x: (g.x1 + g.x2) / 2, y: (g.y1 + g.y2) / 2 };
-        if (Math.abs(p.x - orta.x) <= OK_ETIKET_W / 2 + 10 && Math.abs(p.y - orta.y) <= 20) {
+        const g = okYolu(kutuEkranRect(a, V), kutuEkranRect(b, V));
+        if (Math.abs(p.x - g.orta.x) <= OK_ETIKET_W / 2 + 10 && Math.abs(p.y - g.orta.y) <= 20) {
           hedef = { tip: "ok", id: ok.id };
           break;
         }
       }
+      // Sonra kutulara bak
       if (hedef.tip === "tuval") {
         for (const k of [...K].reverse()) {
           const r = kutuEkranRect(k, V);
@@ -487,14 +556,14 @@ export default function Tuval({ ilk, onDegisti }) {
 
   let altBarIcerik;
   if (duzenle) {
-    altBarIcerik = <Text style={styles.ipucu}>{IPUCU}</Text>;
+    altBarIcerik = <Text style={[styles.ipucu, { color: colors.ikincilSolgun }]}>{IPUCU}</Text>;
   } else if (baglanti) {
-    altBarIcerik = <Text style={styles.ipucu}>Bağlamak istediğin kutuya dokun</Text>;
+    altBarIcerik = <Text style={[styles.ipucu, { color: colors.vurguAmber }]}>Bağlamak istediğin kutuya dokun</Text>;
   } else if (secKutu) {
     altBarIcerik = (
       <View style={styles.barSatir}>
-        <Pressable onPress={() => setBaglanti(secKutu.id)} style={styles.barButon}>
-          <Text style={styles.barButonYazi}>Ok bağla</Text>
+        <Pressable onPress={() => setBaglanti(secKutu.id)} style={[styles.barButon, { backgroundColor: colors.vurguYumusak }]}>
+          <Text style={[styles.barButonYazi, { color: colors.vurgu }]}>Ok bağla</Text>
         </Pressable>
         <Pressable onPress={() => kutuSil(secKutu.id)} hitSlop={8} style={styles.barSilAlan}>
           <Text style={styles.barSil}>Sil</Text>
@@ -510,7 +579,7 @@ export default function Tuval({ ilk, onDegisti }) {
       </View>
     );
   } else {
-    altBarIcerik = <Text style={styles.ipucu}>{IPUCU}</Text>;
+    altBarIcerik = <Text style={[styles.ipucu, { color: colors.ikincilSolgun }]}>{IPUCU}</Text>;
   }
 
   return (
@@ -527,12 +596,27 @@ export default function Tuval({ ilk, onDegisti }) {
               const a = ekranHarita[ok.from];
               const b = ekranHarita[ok.to];
               if (!a || !b) return null;
-              const g = okNoktalari(a, b);
-              const renk = secim?.id === ok.id ? colors.tuvalVurgu : colors.tuvalKenar;
+              const g = okYolu(a, b);
+              const seciliMi = secim?.id === ok.id;
+              const renk = seciliMi ? colors.tuvalVurgu : colors.tuvalKenar;
+              const kalinlik = seciliMi ? 2.5 : 1.5;
               return (
                 <Svg key={ok.id}>
-                  <Line x1={g.x1} y1={g.y1} x2={g.x2} y2={g.y2} stroke={renk} strokeWidth={2} />
-                  <Polygon points={g.ucgen} fill={renk} />
+                  {/* Yumuşak bezier eğri */}
+                  <Path
+                    d={g.yol}
+                    stroke={renk}
+                    strokeWidth={kalinlik}
+                    fill="none"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeDasharray={seciliMi ? undefined : "4,4"}
+                  />
+                  {/* Ok ucu - yumuşak üçgen */}
+                  <Polygon
+                    points={g.ucgen}
+                    fill={renk}
+                  />
                 </Svg>
               );
             })}
@@ -543,9 +627,10 @@ export default function Tuval({ ilk, onDegisti }) {
           const a = ekranHarita[ok.from];
           const b = ekranHarita[ok.to];
           if (!a || !b) return null;
-          const g = okNoktalari(a, b);
-          const orta = { x: (g.x1 + g.x2) / 2, y: (g.y1 + g.y2) / 2 };
+          const g = okYolu(a, b);
+          const orta = g.orta;
           const duzenleniyor = duzenle?.tip === "ok" && duzenle.id === ok.id;
+          const seciliMi = secim?.id === ok.id;
           return (
             <View
               key={ok.id}
@@ -561,16 +646,28 @@ export default function Tuval({ ilk, onDegisti }) {
                   placeholderTextColor={colors.ikincilSolgun}
                   selectionColor={colors.tuvalVurgu}
                   underlineColorAndroid="transparent"
-                  style={[styles.okGirdi, GIRDI_TEMIZ, { backgroundColor: colors.tuvalKutu, borderColor: colors.tuvalKenar, color: colors.tuvalMetin }]}
+                  style={[
+                    styles.okGirdi,
+                    GIRDI_TEMIZ,
+                    {
+                      backgroundColor: colors.tuvalKutu,
+                      borderColor: colors.tuvalKenar,
+                      color: colors.tuvalMetin,
+                      borderWidth: 1,
+                    },
+                  ]}
                 />
               ) : (
                 <Text
                   numberOfLines={2}
                   style={[
                     styles.okEtiketYazi,
-                    !ok.soru && styles.soluk,
-                    secim?.id === ok.id && styles.okEtiketSecili,
-                    { color: colors.tuvalMetin, backgroundColor: colors.tuvalZemin }
+                    !ok.soru && { color: colors.tuvalMetinSoluk },
+                    seciliMi && { color: colors.tuvalVurgu, fontWeight: "700" },
+                    {
+                      color: colors.tuvalMetin,
+                      backgroundColor: colors.tuvalVurguYumusak,
+                    },
                   ]}
                 >
                   {ok.soru || "soru ekle"}
@@ -610,13 +707,34 @@ export default function Tuval({ ilk, onDegisti }) {
         )}
 
         <View style={styles.olcekKontrol}>
-          <Pressable onPress={() => yakinlastir(0.8)} hitSlop={6} style={[styles.olcekButon, { backgroundColor: colors.tuvalKutu, borderColor: colors.tuvalKenar }]}>
+          <Pressable
+            onPress={() => yakinlastir(0.8)}
+            hitSlop={6}
+            style={[
+              styles.olcekButon,
+              { backgroundColor: colors.tuvalKutu, borderColor: colors.tuvalKenar, borderWidth: 1 },
+            ]}
+          >
             <Text style={[styles.olcekYazi, { color: colors.tuvalMetin }]}>−</Text>
           </Pressable>
-          <Pressable onPress={() => setVp(BASLANGIC_VP)} hitSlop={6} style={[styles.olcekButon, { backgroundColor: colors.tuvalKutu, borderColor: colors.tuvalKenar }]}>
+          <Pressable
+            onPress={() => setVp(BASLANGIC_VP)}
+            hitSlop={6}
+            style={[
+              styles.olcekButon,
+              { backgroundColor: colors.tuvalKutu, borderColor: colors.tuvalKenar, borderWidth: 1 },
+            ]}
+          >
             <Text style={[styles.olcekYaziKucuk, { color: colors.tuvalMetin }]}>{Math.round(vp.s * 100)}%</Text>
           </Pressable>
-          <Pressable onPress={() => yakinlastir(1.25)} hitSlop={6} style={[styles.olcekButon, { backgroundColor: colors.tuvalKutu, borderColor: colors.tuvalKenar }]}>
+          <Pressable
+            onPress={() => yakinlastir(1.25)}
+            hitSlop={6}
+            style={[
+              styles.olcekButon,
+              { backgroundColor: colors.tuvalKutu, borderColor: colors.tuvalKenar, borderWidth: 1 },
+            ]}
+          >
             <Text style={[styles.olcekYazi, { color: colors.tuvalMetin }]}>+</Text>
           </Pressable>
         </View>
@@ -624,7 +742,7 @@ export default function Tuval({ ilk, onDegisti }) {
         <TuvalPomodoro baslangic={aktifBaslangic} />
       </View>
 
-      <View style={[styles.altBar, { backgroundColor: colors.tuvalKutu, borderColor: colors.tuvalKenar }]}>{altBarIcerik}</View>
+      <View style={[styles.altBar, { backgroundColor: colors.tuvalKutu, borderColor: colors.tuvalKenar, borderWidth: 1 }]}>{altBarIcerik}</View>
     </View>
   );
 }
@@ -643,16 +761,8 @@ const styles = StyleSheet.create({
   kutu: {
     position: "absolute",
     justifyContent: "center",
-    backgroundColor: "#FFFFFF", // will be overridden by inline style with colors.tuvalKutu
-    borderWidth: 1.5,
-    shadowColor: "#000",
-    shadowOpacity: 0.12,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
+    // Renkler inline style'da veriliyor (colors.tuvalKutu, colors.tuvalKenar vb.)
   },
-  kutuSecili: { borderWidth: 2 },
-  kutuBaglanti: { backgroundColor: "#E8F5E9" }, // will be overridden
   kutuMetin: {
     fontFamily: theme.fonts.normal,
     lineHeight: 24,
@@ -666,7 +776,6 @@ const styles = StyleSheet.create({
     backgroundColor: "transparent",
     width: "100%",
   },
-  soluk: { color: "#8A919E" }, // will be overridden
 
   okEtiket: {
     position: "absolute",
@@ -677,13 +786,13 @@ const styles = StyleSheet.create({
   okEtiketYazi: {
     fontFamily: theme.fonts.yari,
     fontSize: 13,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
     borderRadius: 8,
     overflow: "hidden",
     textAlign: "center",
+    borderWidth: 1,
   },
-  okEtiketSecili: {},
   okGirdi: {
     fontFamily: theme.fonts.yari,
     fontSize: 13,
@@ -692,7 +801,6 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     paddingHorizontal: 8,
     width: OK_ETIKET_W,
-    borderWidth: 1,
   },
 
   kabulKapsayici: {
@@ -704,15 +812,15 @@ const styles = StyleSheet.create({
     zIndex: 40,
   },
   kabulButon: {
-    borderRadius: 999,
-    paddingVertical: 7,
-    paddingHorizontal: 14,
+    borderRadius: theme.radius.yuvarlak,
+    paddingVertical: 8,
+    paddingHorizontal: 16,
   },
   kabulYazi: { fontFamily: theme.fonts.kalin, fontSize: 13, color: "#FFFFFF" },
   reddetButon: {
-    borderRadius: 999,
-    paddingVertical: 7,
-    paddingHorizontal: 14,
+    borderRadius: theme.radius.yuvarlak,
+    paddingVertical: 8,
+    paddingHorizontal: 16,
     borderWidth: 1,
   },
   reddetYazi: { fontFamily: theme.fonts.yari, fontSize: 13 },
@@ -723,26 +831,25 @@ const styles = StyleSheet.create({
     bottom: theme.spacing.md,
     flexDirection: "row",
     alignItems: "center",
-    borderRadius: 999,
-    borderWidth: 1,
+    borderRadius: theme.radius.yuvarlak,
     overflow: "hidden",
     zIndex: 40,
   },
-  olcekButon: { paddingVertical: 6, paddingHorizontal: 12 },
-  olcekYazi: { fontFamily: theme.fonts.kalin, fontSize: 18 },
-  olcekYaziKucuk: { fontFamily: theme.fonts.yari, fontSize: 12 },
+  olcekButon: { paddingVertical: 8, paddingHorizontal: 14, minWidth: 44 },
+  olcekYazi: { fontFamily: theme.fonts.kalin, fontSize: 18, textAlign: "center" },
+  olcekYaziKucuk: { fontFamily: theme.fonts.yari, fontSize: 12, textAlign: "center" },
 
   altBar: {
     marginTop: theme.spacing.md,
-    height: 56,
-    borderRadius: 999,
+    height: 52,
+    borderRadius: theme.radius.yuvarlak,
     paddingHorizontal: theme.spacing.md,
     justifyContent: "center",
     borderWidth: 1,
   },
   barSatir: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   barButon: {
-    borderRadius: 999,
+    borderRadius: theme.radius.yuvarlak,
     paddingVertical: 8,
     paddingHorizontal: 16,
   },

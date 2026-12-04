@@ -5,7 +5,10 @@ export function useKaydet(kaydetFn, gecikme = 700) {
   const [durum, setDurum] = useState("hazir");
   const zamanlayici = useRef(null);
   const fnRef = useRef(kaydetFn);
-  fnRef.current = kaydetFn;
+
+  useEffect(() => {
+    fnRef.current = kaydetFn;
+  }, [kaydetFn]);
 
   useEffect(() => () => clearTimeout(zamanlayici.current), []);
 
