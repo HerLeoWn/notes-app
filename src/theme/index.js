@@ -78,6 +78,7 @@ export const fonts = {
   normal: "Nunito_400Regular",
   yari: "Nunito_600SemiBold",
   kalin: "Nunito_700Bold",
+  dis: "ArchivoBlack_400Regular", // Display/başlık fontu — kalın, karakterli (Google Fonts: Archivo Black)
 };
 
 export const spacing = { xs: 6, sm: 10, md: 14, lg: 20, xl: 28 };
@@ -138,9 +139,9 @@ export const shadows = {
 };
 
 export const type = {
-  logo: { fontFamily: fonts.kalin, fontSize: 38, color: TEMA.vurgu, letterSpacing: -0.5 },
-  baslik: { fontFamily: fonts.kalin, fontSize: 30, lineHeight: 38, color: TEMA.ikincil, letterSpacing: -0.3 },
-  altBaslik: { fontFamily: fonts.yari, fontSize: 22, lineHeight: 30, color: TEMA.ikincil, letterSpacing: -0.2 },
+  logo: { fontFamily: fonts.dis, fontSize: 38, color: TEMA.vurgu, letterSpacing: 0 },
+  baslik: { fontFamily: fonts.dis, fontSize: 30, lineHeight: 38, color: TEMA.ikincil, letterSpacing: 0 },
+  altBaslik: { fontFamily: fonts.dis, fontSize: 20, lineHeight: 28, color: TEMA.ikincil, letterSpacing: 0 },
   govde: { fontFamily: fonts.normal, fontSize: 17, lineHeight: 26, color: TEMA.ikincil },
   govdeKucuk: { fontFamily: fonts.normal, fontSize: 15, lineHeight: 24, color: TEMA.ikincilYumusak },
   etiket: { fontFamily: fonts.yari, fontSize: 12, letterSpacing: 0.6, color: TEMA.ikincilSolgun, textTransform: "uppercase" },

@@ -90,60 +90,55 @@ export default function UstMenu() {
       <Animated.View
         style={[
           styles.bar,
-          { paddingTop: insets.top + theme.spacing.sm, backgroundColor: colors.zemin },
+          { paddingTop: insets.top + theme.spacing.md, backgroundColor: colors.zemin },
           cikisStil,
         ]}
       >
-        <View style={styles.solKisim}>
-          <Text style={[styles.marka, { color: colors.vurgu }]}>NotEs</Text>
-          {genis && (
-            <View style={styles.ayiracDikey} />
-          )}
-        </View>
+        <Text style={[styles.marka, { color: colors.vurgu }]}>NotEs</Text>
 
         {genis ? (
-          <View style={styles.yatay}>
-            {SEKMELER.map((s) => (
-              <Pressable
-                key={s.yol}
-                onPress={() => git(s)}
-                style={({ pressed, hovered }) => [
-                  styles.sekme,
-                  aktif(s) && styles.sekmeAktif,
-                  pressed && styles.sekmeBasili,
-                  hovered && styles.sekmeHover,
-                ]}
-                hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
-              >
-                <View style={styles.sekmeIcerik}>
-                  <Text style={styles.sekmeIkon}>{s.ikon}</Text>
-                  <Text
-                    style={({ hovered: h }) => [
-                      styles.sekmeYazi,
-                      aktif(s) && styles.sekmeYaziAktif,
-                      h && !aktif(s) && styles.sekmeYaziHover,
+          <>
+            {/* Yüzen pil navigasyon */}
+            <View style={styles.navOrta}>
+              <View style={[styles.pil, { backgroundColor: colors.zeminAlt, borderColor: colors.sinir }]}>
+                {SEKMELER.map((s) => (
+                  <Pressable
+                    key={s.yol}
+                    onPress={() => git(s)}
+                    style={({ pressed, hovered }) => [
+                      styles.sekme,
+                      aktif(s) && [styles.sekmeAktif, { backgroundColor: colors.kart }],
+                      hovered && !aktif(s) && { backgroundColor: colors.kartYukselti },
+                      pressed && styles.sekmeBasili,
                     ]}
+                    hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
                   >
-                    {s.ad}
-                  </Text>
-                </View>
-              </Pressable>
-            ))}
+                    <View style={styles.sekmeIcerik}>
+                      <Text style={styles.sekmeIkon}>{s.ikon}</Text>
+                      <Text style={[styles.sekmeYazi, aktif(s) && styles.sekmeYaziAktif]}>
+                        {s.ad}
+                      </Text>
+                    </View>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+
+            {/* Yuvarlak çıkış butonu */}
             <Pressable
               onPress={cikis}
               style={({ pressed, hovered }) => [
                 styles.cikisBtn,
+                { borderColor: colors.sinir },
+                hovered && { backgroundColor: colors.vurguCoralYumusak, borderColor: colors.vurgu },
                 pressed && { transform: [{ scale: 0.96 }] },
-                hovered && { backgroundColor: colors.vurguCoralYumusak },
               ]}
               hitSlop={{ top: 6, bottom: 6, left: 8, right: 8 }}
             >
-              <View style={styles.cikisBtnIcerik}>
-                <Text style={styles.cikisIkon}>🚪</Text>
-                <Text style={[styles.cikisYazi, { color: colors.vurguCoral }]}>Çıkış</Text>
-              </View>
+              <Text style={styles.cikisIkon}>🚪</Text>
+              <Text style={styles.cikisYazi}>Çıkış</Text>
             </Pressable>
-          </View>
+          </>
         ) : (
           <Pressable onPress={() => setAcik((v) => !v)} hitSlop={12} style={styles.acBtn}>
             <Animated.Text
@@ -231,62 +226,58 @@ const styles = StyleSheet.create({
     zIndex: 10,
     ...theme.shadows.kucuk,
   },
-  solKisim: {
+  // Logo — Archivo Black ile kalın, karakterli (marka vurgusu)
+  marka: {
+    fontFamily: theme.fonts.dis,
+    fontSize: 24,
+    letterSpacing: -0.5,
+  },
+  // Orta — yüzen pil navigasyon
+  navOrta: { flex: 1, alignItems: "center" },
+  pil: {
     flexDirection: "row",
     alignItems: "center",
-    gap: theme.spacing.md,
+    gap: theme.spacing.xs,
+    borderRadius: 999,
+    borderWidth: 1,
+    paddingVertical: 5,
+    paddingHorizontal: 6,
+    ...theme.shadows.orta,
   },
-  marka: { fontFamily: theme.fonts.kalin, fontSize: 22, letterSpacing: -0.5 },
-  ayiracDikey: {
-    width: 1,
-    height: 24,
-    backgroundColor: theme.colors.sinir,
-    marginLeft: theme.spacing.sm,
-  },
-  yatay: { flexDirection: "row", alignItems: "center", gap: theme.spacing.xs },
   sekme: {
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    borderRadius: theme.radius.buton,
-    minWidth: 100,
+    flexDirection: "row",
     alignItems: "center",
+    gap: 6,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: 999,
   },
-  sekmeAktif: {
-    backgroundColor: theme.colors.vurgu,
-  },
+  sekmeAktif: { ...theme.shadows.kucuk },
   sekmeBasili: {
     transform: [{ scale: 0.96 }],
-  },
-  sekmeHover: {
-    backgroundColor: theme.colors.vurguYumusak,
   },
   sekmeIcerik: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 6,
   },
-  sekmeIkon: { fontSize: 16 },
-  sekmeYazi: { fontFamily: theme.fonts.yari, fontSize: 14, color: theme.colors.ikincil },
-  sekmeYaziAktif: { color: "#FFFFFF", fontFamily: theme.fonts.kalin },
-  sekmeYaziHover: { color: theme.colors.vurgu },
+  sekmeIkon: { fontSize: 14 },
+  sekmeYazi: { fontFamily: theme.fonts.yari, fontSize: 13, color: theme.colors.ikincilYumusak },
+  sekmeYaziAktif: { fontFamily: theme.fonts.kalin, fontSize: 13, color: theme.colors.ikincil },
+  // Sağ — yuvarlak çıkış butonu
   cikisBtn: {
-    marginLeft: theme.spacing.sm,
-    paddingVertical: 10,
-    paddingHorizontal: 18,
-    borderRadius: theme.radius.buton,
+    width: 58,
+    height: 58,
+    borderRadius: 999,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 1,
     backgroundColor: theme.colors.kart,
     borderWidth: 1,
-    borderColor: theme.colors.sinir,
-    minWidth: 88,
+    ...theme.shadows.kucuk,
   },
-  cikisBtnIcerik: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    justifyContent: "center",
-  },
-  cikisIkon: { fontSize: 14 },
-  cikisYazi: { fontFamily: theme.fonts.kalin, fontSize: 14 },
+  cikisIkon: { fontSize: 15 },
+  cikisYazi: { fontFamily: theme.fonts.yari, fontSize: 10, color: theme.colors.ikincilYumusak },
   acBtn: {
     width: 48,
     height: 48,

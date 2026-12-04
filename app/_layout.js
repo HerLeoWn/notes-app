@@ -8,6 +8,7 @@ import {
   Nunito_700Bold,
   Nunito_800ExtraBold,
 } from "@expo-google-fonts/nunito";
+import { ArchivoBlack_400Regular } from "@expo-google-fonts/archivo-black";
 import { theme } from "@/theme";
 import { KullaniciProvider, useKullanici } from "@/shared/kullanici/KullaniciContext";
 import { ToastProvider } from "@/shared/toast/ToastContext";
@@ -60,7 +61,12 @@ function Kabuk() {
 }
 
 export default function RootLayout() {
-  const [fontlarHazir] = useFonts({ Nunito_400Regular, Nunito_700Bold, Nunito_800ExtraBold });
+  const [fontlarHazir] = useFonts({
+    Nunito_400Regular,
+    Nunito_700Bold,
+    Nunito_800ExtraBold,
+    ArchivoBlack_400Regular,
+  });
 
   if (!fontlarHazir) return <Yukleniyor />;
 
