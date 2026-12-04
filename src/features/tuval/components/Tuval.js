@@ -429,12 +429,12 @@ export default function Tuval({ ilk, onDegisti }) {
 
   const alan = useRef(
     PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: () => true,
+      onStartShouldSetPanResponder: (e, g) => !durumRef.current.duzenle,
+      onMoveShouldSetPanResponder: (e, g) => !durumRef.current.duzenle && (Math.abs(g.dx) > 5 || Math.abs(g.dy) > 5),
       onPanResponderTerminationRequest: () => false,
-      onPanResponderGrant: (e) => gesturRef.current.basla(e),
-      onPanResponderMove: (e, g) => gesturRef.current.hareketEt(e, g),
-      onPanResponderRelease: () => gesturRef.current.bitir(),
+      onPanResponderGrant: (e) => !durumRef.current.duzenle && gesturRef.current.basla(e),
+      onPanResponderMove: (e, g) => !durumRef.current.duzenle && gesturRef.current.hareketEt(e, g),
+      onPanResponderRelease: () => !durumRef.current.duzenle && gesturRef.current.bitir(),
       onPanResponderTerminate: () => {
         jest.current = null;
         setSurukleniyor(false);
