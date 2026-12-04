@@ -20,9 +20,7 @@ import SinavBildirimi, {
 } from "@/features/ana-ekran/components/SinavBildirimi";
 import { sinavBildirimi, aciliyet } from "@/features/dersler/utils";
 import { selamlama } from "@/features/ana-ekran/selamlama";
-import { onayAl } from "@/shared/onayAl";
 
-// Aynı uygulama açılışında bir bildirim bir kez toast olarak çıkar
 const oturumdaGosterilen = new Set();
 
 export default function AnaEkran() {
@@ -69,7 +67,6 @@ export default function AnaEkran() {
     }, [yenile])
   );
 
-  // Açılışta, kapatılmamış bir sınav bildirimi toast olarak da çıkar
   useEffect(() => {
     if (!bildirim) return;
     const anahtar = bildirimKey(bildirim);
@@ -117,6 +114,17 @@ export default function AnaEkran() {
     yenile();
   };
 
+  const notSil = async (n) => {
+    if (!(await onayAl(`"${n.baslik}" notu silinsin mi?`))) return;
+    try {
+      await api.notSil(n.id);
+      toast("Not silindi");
+    } catch (e) {
+      toast(e.message, "hata");
+    }
+    yenile();
+  };
+
   const hareketSil = async (id) => {
     try {
       await api.hareketSil(id);
@@ -125,17 +133,6 @@ export default function AnaEkran() {
     }
     yenile();
   };
-
-  const notSil = async (n) => {
-  if (!(await onayAl(`"${n.baslik}" notu silinsin mi?`))) return;
-  try {
-    await api.notSil(n.id);
-    toast("Not silindi");
-  } catch (e) {
-    toast(e.message, "hata");
-  }
-  yenile();
-};
 
   const hareketleriTemizle = async () => {
     if (!(await onayAl("Tüm son hareketler silinsin mi?"))) return;
@@ -194,30 +191,26 @@ export default function AnaEkran() {
         ) : (
           <View style={styles.izgara}>
             {notlar.slice(0, 4).map((n) => (
-                <View
-                  key={n.id}
-                  style={[styles.notKart, genis && styles.notKartGenis, { flexDirection: "row", alignItems: "center", paddingRight: 0 }]}
+              <View
+                key={n.id}
+                style={[styles.notKart, genis && styles.notKartGenis, styles.notSatir]}
+              >
+                <Pressable
+                  onPress={() => router.push(`/tuval/${n.id}`)}
+                  style={({ pressed }) => [styles.notAna, pressed && { opacity: 0.85 }]}
                 >
-                  <Pressable
-                    onPress={() => router.push(`/tuval/${n.id}`)}
-                    style={({ pressed }) => [{ flex: 1 }, pressed && { opacity: 0.85 }]}
-                  >
-                    <Text style={theme.type.altBaslik} numberOfLines={2}>
-                      {n.baslik}
-                    </Text>
-                    <Text style={styles.notAlt}>
-                      {n.sahibi ?? "Bilinmeyen"} · {new Date(n.olusturma).toLocaleDateString("tr-TR")}
-                    </Text>
-                  </Pressable>
-                  <Pressable
-                    onPress={() => notSil(n)}
-                    hitSlop={10}
-                    style={{ paddingHorizontal: theme.spacing.md }}
-                  >
-                    <Text style={{ fontFamily: theme.fonts.yari, fontSize: 14, color: "#D9423A" }}>Sil</Text>
-                  </Pressable>
-                </View>
-              ))}
+                  <Text style={theme.type.altBaslik} numberOfLines={2}>
+                    {n.baslik}
+                  </Text>
+                  <Text style={styles.notAlt}>
+                    {n.sahibi ?? "Bilinmeyen"} · {new Date(n.olusturma).toLocaleDateString("tr-TR")}
+                  </Text>
+                </Pressable>
+                <Pressable onPress={() => notSil(n)} hitSlop={10} style={styles.notSilAlan}>
+                  <Text style={styles.notSil}>Sil</Text>
+                </Pressable>
+              </View>
+            ))}
           </View>
         )}
       </View>
@@ -266,10 +259,20 @@ const styles = StyleSheet.create({
     width: "100%",
     backgroundColor: theme.colors.kart,
     borderRadius: theme.radius.kart,
-    padding: theme.spacing.md,
     borderWidth: 1,
     borderColor: theme.colors.sinir,
+    overflow: "hidden",
   },
   notKartGenis: { width: "48%" },
+  notSatir: { flexDirection: "row", alignItems: "center" },
+  notAna: { flex: 1, padding: theme.spacing.md },
   notAlt: { fontFamily: theme.fonts.normal, fontSize: 13, color: theme.colors.metinSolgun, marginTop: 6 },
+  notSilAlan: {
+    paddingHorizontal: theme.spacing.md,
+    alignSelf: "stretch",
+    justifyContent: "center",
+    borderLeftWidth: 1,
+    borderLeftColor: theme.colors.sinir,
+  },
+  notSil: { fontFamily: theme.fonts.yari, fontSize: 14, color: "#D9423A" },
 });
