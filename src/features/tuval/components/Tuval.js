@@ -30,12 +30,12 @@ const dunyaya = (p, v) => ({ x: (p.x - v.x) / v.s, y: (p.y - v.y) / v.s });
 const gridSnap = (v) => Math.round(v / GRID_BOYUT) * GRID_BOYUT;
 
 // Undo geçmişi kaydet
-const yankiKaydet = (yanki, setYanki, setYankiIndex, yeniKutular, yeniOklar) => {
-  const yenis = yanki.slice(0, yankiIndex + 1);
+const yankiKaydet = (y, setY, setYIdx, yeniKutular, yeniOklar, idx) => {
+  const yenis = y.slice(0, idx + 1);
   yenis.push({ kutular: yeniKutular, oklar: yeniOklar });
   if (yenis.length > UNDO_LIMIT) yenis.shift();
-  setYanki(yenis);
-  setYankiIndex(yenis.length - 1);
+  setY(yenis);
+  setYIdx(yenis.length - 1);
 };
 
 // Undo uygula
@@ -245,7 +245,7 @@ export default function Tuval({ ilk, onKaydet }) {
   // Undo tetikle (durumRef tanımlandıktan sonra)
   const yankiTetikle = () => {
     const { kutular: k, oklar: o } = durumRef.current;
-    yankiKaydet(yanki, setYanki, setYankiIndex, k, o);
+    yankiKaydet(yanki, setYanki, setYankiIndex, k, o, yankiIndex);
   };
 
   useEffect(() => {
