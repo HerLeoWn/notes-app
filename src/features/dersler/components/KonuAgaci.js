@@ -2,6 +2,7 @@ import { useState } from "react";
 import { View, Text, Pressable, TextInput, StyleSheet } from "react-native";
 import { router } from "expo-router";
 import { theme } from "@/theme";
+import { api } from "@/services/api";
 
 function KonuSatiri({ konu, derinlik, eylemler }) {
   const [altAcik, setAltAcik] = useState(false);
@@ -12,6 +13,15 @@ function KonuSatiri({ konu, derinlik, eylemler }) {
     eylemler.onAltEkle(konu.id, metin.trim());
     setMetin("");
     setAltAcik(false);
+  };
+
+  const notAc = async () => {
+    try {
+      const n = await api.notEkle({ konuId: konu.id });
+      router.push(`/tuval/${n.id}`);
+    } catch (e) {
+      eylemler.onHata?.(e.message);
+    }
   };
 
   return (
@@ -32,10 +42,7 @@ function KonuSatiri({ konu, derinlik, eylemler }) {
           <Pressable onPress={() => eylemler.onCalis(konu)} hitSlop={8}>
             <Text style={styles.eylem}>Bugün</Text>
           </Pressable>
-          <Pressable
-            onPress={() => router.push({ pathname: "/not/yeni", params: { konuId: String(konu.id) } })}
-            hitSlop={8}
-          >
+          <Pressable onPress={notAc} hitSlop={8}>
             <Text style={styles.eylem}>Not</Text>
           </Pressable>
           <Pressable onPress={() => setAltAcik((v) => !v)} hitSlop={8}>

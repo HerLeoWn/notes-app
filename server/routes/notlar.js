@@ -53,10 +53,8 @@ router.get("/:id", async (req, res) => {
 });
 
 router.post("/", async (req, res) => {
-  const baslik = String(req.body?.baslik ?? "").trim();
-  const icerik = String(req.body?.icerik ?? "").trim();
+  const baslik = String(req.body?.baslik ?? "").trim() || "Adsız not";
   const konuId = req.body?.konuId ? Number(req.body.konuId) : null;
-  if (!baslik) return res.status(400).json({ hata: "Başlık gerekli" });
   if (!(await konuSahibiMi(konuId, req.kullaniciId))) {
     return res.status(404).json({ hata: "Konu bulunamadı" });
   }
@@ -65,7 +63,7 @@ router.post("/", async (req, res) => {
   const { rows } = await sorgu(
     `INSERT INTO notlar (kullanici_id, baslik, tuval, olusturma, guncelleme, konu_id)
      VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-    [req.kullaniciId, baslik, JSON.stringify({ icerik, kutular: [], oklar: [] }), simdi, simdi, konuId]
+    [req.kullaniciId, baslik, JSON.stringify({ icerik: "", kutular: [], oklar: [] }), simdi, simdi, konuId]
   );
 
   let dersId = null;

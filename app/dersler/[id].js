@@ -43,6 +43,7 @@ export default function DersDetay() {
   };
 
   const eylemler = {
+    onHata: (mesaj) => toast(mesaj, "hata"),
     onAltEkle: (ustId, ad) => islem(() => api.konuEkle(id, ustId, ad)),
     onDurum: (konuId, tamamlandi) => islem(() => api.konuGuncelle(konuId, { tamamlandi })),
     onSil: async (konu) => {

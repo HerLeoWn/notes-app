@@ -21,6 +21,15 @@ export default function Notlarim() {
     }, [yenile])
   );
 
+  const yeniNot = async () => {
+    try {
+      const n = await api.notEkle({});
+      router.push(`/tuval/${n.id}`);
+    } catch (e) {
+      toast(e.message, "hata");
+    }
+  };
+
   const sil = async (n) => {
     if (!(await onayAl(`"${n.baslik}" notu ve tuvali kalıcı olarak silinsin mi?`))) return;
     try {
@@ -40,7 +49,7 @@ export default function Notlarim() {
         <Pressable onPress={geri}>
           <Text style={styles.geri}>← Geri</Text>
         </Pressable>
-        <Pressable onPress={() => router.push("/not/yeni")} style={styles.buton}>
+        <Pressable onPress={yeniNot} style={styles.buton}>
           <Text style={styles.butonYazi}>+ Yeni not</Text>
         </Pressable>
       </View>
