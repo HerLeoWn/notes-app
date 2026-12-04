@@ -148,5 +148,5 @@ const styles = StyleSheet.create({
     borderLeftWidth: 1,
     borderLeftColor: theme.colors.sinir,
   },
-  sil: { fontFamily: theme.fonts.yari, fontSize: 14, color: "#D9423A" },
+  sil: { fontFamily: theme.fonts.yari, fontSize: 14, color: theme.colors.vurguCoral },
 });

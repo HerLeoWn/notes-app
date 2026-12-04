@@ -163,7 +163,7 @@ const styles = StyleSheet.create({
   uyari: {
     fontFamily: theme.fonts.normal,
     fontSize: 14,
-    color: "#D9423A",
+    color: theme.colors.vurguCoral,
     marginTop: theme.spacing.sm,
   },
 });

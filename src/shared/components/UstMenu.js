@@ -47,6 +47,15 @@ export default function UstMenu() {
     }).start();
   }, [acik, anim]);
 
+  // Bar açılış animasyonu: cikisAnim başlangıçta 0, bir kez 1'e animasyonla
+  useEffect(() => {
+    Animated.timing(cikisAnim, {
+      toValue: 1,
+      duration: 400,
+      useNativeDriver: yerel,
+    }).start();
+  }, [cikisAnim]);
+
   if (!kullanici || gizliMi(yol)) return null;
 
   const aktif = (s) => (s.yol === "/" ? yol === "/" : yol.startsWith(s.yol));
@@ -296,11 +305,7 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.kart,
     borderWidth: 1,
     padding: theme.spacing.sm,
-    shadowColor: "#1E1D1B",
-    shadowOpacity: 0.12,
-    shadowRadius: 24,
-    shadowOffset: { width: 0, height: 10 },
-    elevation: 10,
+    ...theme.shadows.buyuk,
     zIndex: 30,
   },
   panelSatir: {
