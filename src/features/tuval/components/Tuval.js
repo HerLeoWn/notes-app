@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { View, Text, TextInput, Pressable, StyleSheet, PanResponder, Platform } from "react-native";
-import Svg, { Line, Polygon } from "react-native-svg";
+import Svg, { Path } from "react-native-svg";
 import { theme } from "@/theme";
 
 const KAYIT_GECIKME = 700;
@@ -24,7 +24,7 @@ const uid = () => Math.random().toString(36).slice(2, 10);
 const sinirla = (v, min, max) => Math.max(min, Math.min(max, v));
 const dunyaya = (p, v) => ({ x: (p.x - v.x) / v.s, y: (p.y - v.y) / v.s });
 
-// Metin uzadıkça kutu da uzar. Hem çizim hem dokunma bu değeri kullanır.
+// Metin uzadıkça kutu da uzar
 const kutuYuk = (k) =>
   Math.max(KUTU_H, 36 + Math.ceil((k.metin?.length || 0) / KARAKTER_SATIR) * SATIR_YUK);
 
@@ -36,35 +36,67 @@ const kutuEkranRect = (k, V) => ({
   h: kutuYuk(k) * V.s,
 });
 
-// İki kutu arasındaki ok, kutuların birbirine bakan kenarından çıkar.
-// Yatay mesafe baskınsa sağ/sol kenar, dikey baskınsa üst/alt kenar kullanılır.
-function okNoktalari(a, b) {
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
+// =========================
+// FIGMA TARZI BEZIER OK HESAPLAMASI
+// =========================
+function okYolu(a, b) {
+  // a, b = { x, y, w, h } (ekran koordinatları)
+  const cx1 = a.x;
+  const cy1 = a.y;
+  const cx2 = b.x;
+  const cy2 = b.y;
+
+  // Hangi kenardan çıkmalı? Mesafelere göre karar ver
+  const dx = cx2 - cx1;
+  const dy = cy2 - cy1;
+  const adx = Math.abs(dx);
+  const ady = Math.abs(dy);
+
   let x1, y1, x2, y2;
-  if (Math.abs(dx) >= Math.abs(dy)) {
+  let kontrol1 = { x: 0, y: 0 };
+  let kontrol2 = { x: 0, y: 0 };
+  const yay = Math.min(adx, ady) * 0.3; // Kıvrım derecesi
+
+  if (adx >= ady) {
+    // YATAY BAĞLANTI (Sağ/Sol)
     const yon = dx >= 0 ? 1 : -1;
-    x1 = a.x + (yon * a.w) / 2;
-    y1 = a.y;
-    x2 = b.x - (yon * b.w) / 2;
-    y2 = b.y;
+    x1 = cx1 + (yon * a.w) / 2;
+    y1 = cy1;
+    x2 = cx2 - (yon * b.w) / 2;
+    y2 = cy2;
+
+    // Kontrol noktaları: Yumuşak S eğrisi
+    kontrol1 = { x: x1 + yon * yay, y: y1 };
+    kontrol2 = { x: x2 - yon * yay, y: y2 };
   } else {
+    // DİKEY BAĞLANTI (Alt/Üst)
     const yon = dy >= 0 ? 1 : -1;
-    x1 = a.x;
-    y1 = a.y + (yon * a.h) / 2;
-    x2 = b.x;
-    y2 = b.y - (yon * b.h) / 2;
+    x1 = cx1;
+    y1 = cy1 + (yon * a.h) / 2;
+    x2 = cx2;
+    y2 = cy2 - (yon * b.h) / 2;
+
+    // Kontrol noktaları
+    kontrol1 = { x: x1, y: y1 + yon * yay };
+    kontrol2 = { x: x2, y: y2 - yon * yay };
   }
-  const aci = Math.atan2(y2 - y1, x2 - x1);
+
+  // Ok ucu için açı hesapla (son kontrol noktasından hedefe doğru)
+  const aci = Math.atan2(y2 - kontrol2.y, x2 - kontrol2.x);
   const u = 11;
-  const sol = [x2 - u * Math.cos(aci - 0.42), y2 - u * Math.sin(aci - 0.42)];
-  const sag = [x2 - u * Math.cos(aci + 0.42), y2 - u * Math.sin(aci + 0.42)];
+  const ucGen = [
+    x2, y2,
+    x2 - u * Math.cos(aci - 0.42), y2 - u * Math.sin(aci - 0.42),
+    x2 - u * Math.cos(aci + 0.42), y2 - u * Math.sin(aci + 0.42),
+  ];
+
+  // SVG Path d string'i: M x1 y1 C cx1 cy1 cx2 cy2 x2 y2
+  const yol = `M ${x1} ${y1} C ${kontrol1.x} ${kontrol1.y} ${kontrol2.x} ${kontrol2.y} ${x2} ${y2}`;
+
   return {
-    x1,
-    y1,
-    x2,
-    y2,
-    ucgen: `${x2},${y2} ${sol[0]},${sol[1]} ${sag[0]},${sag[1]}`,
+    yol,
+    ucGen,
+    orta: { x: (x1 + x2) / 2, y: (y1 + y2) / 2 }, // Etiket için orta nokta
   };
 }
 
@@ -100,6 +132,7 @@ function Kutu({ kutu, r, olcek, secili, baglantiBekliyor, duzenleniyor, taslak, 
           selectionColor={theme.colors.vurgu}
           underlineColorAndroid="transparent"
           style={[styles.kutuGirdi, GIRDI_TEMIZ, { fontSize: yazi }]}
+          onBlur={() => {}}
         />
       ) : (
         <Text
@@ -113,7 +146,7 @@ function Kutu({ kutu, r, olcek, secili, baglantiBekliyor, duzenleniyor, taslak, 
   );
 }
 
-export default function Tuval({ ilk, onDegisti }) {
+export default function Tuval({ ilk, onKaydet }) {
   const [kutular, setKutular] = useState(ilk?.kutular ?? []);
   const [oklar, setOklar] = useState(ilk?.oklar ?? []);
   const [secim, setSecim] = useState(null);
@@ -137,22 +170,25 @@ export default function Tuval({ ilk, onDegisti }) {
   const durumRef = useRef({});
   durumRef.current = { kutular, oklar, secim, baglanti, duzenle, taslak };
   const gesturRef = useRef({});
+  const timerRef = useRef(null);
 
   useEffect(() => {
     if (!hazir.current) {
       hazir.current = true;
       return;
     }
-    onDegisti?.({ kutular, oklar });
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => onKaydet?.({ kutular, oklar }), KAYIT_GECIKME);
   }, [kutular, oklar]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Yalnızca yakınlaştırma sınırlanır. Konum için sınır yok, alan sonsuz.
+  // Sadece yakınlaştırma sınırlanır
   const setVp = (v) => {
     const c = { s: sinirla(v.s, MIN_OLCEK, MAX_OLCEK), x: v.x, y: v.y };
     vpRef.current = c;
     setVpState(c);
   };
 
+  // Web klavye kısayolları
   useEffect(() => {
     if (!WEB) return;
     const metinAlaninda = (e) =>
@@ -197,6 +233,7 @@ export default function Tuval({ ilk, onDegisti }) {
     };
   }, []);
 
+  // Web tekerlek zoom
   useEffect(() => {
     if (!WEB) return;
     const tekerlek = (e) => {
@@ -334,8 +371,13 @@ export default function Tuval({ ilk, onDegisti }) {
     duzenlemeyeAc("kutu", id);
   };
 
-  // Tüm jestler tek yerden. Önce neye dokunulduğu bulunur, sonra hareket yönetilir.
+  // =========================
+  // PAN RESPONDER - DÜZELTİLMİŞ VERSİYON
+  // =========================
   const basla = (e) => {
+    // Eğer düzenleme modundaysak, tuval sürüklemesini BAŞLATMA
+    if (durumRef.current.duzenle) return false;
+
     const { kutular: K, oklar: O } = durumRef.current;
     const V = vpRef.current;
     const p = yerelNokta(e);
@@ -344,17 +386,19 @@ export default function Tuval({ ilk, onDegisti }) {
     let hedef = { tip: "tuval" };
 
     if (!modKaydir && !modYakinlas) {
+      // Önce ok etiketlerine bak (ters sırada, üstteki kazanır)
       for (const ok of [...O].reverse()) {
         const a = K.find((k) => k.id === ok.from);
         const b = K.find((k) => k.id === ok.to);
         if (!a || !b) continue;
-        const g = okNoktalari(kutuEkranRect(a, V), kutuEkranRect(b, V));
-        const orta = { x: (g.x1 + g.x2) / 2, y: (g.y1 + g.y2) / 2 };
+        const g = okYolu(kutuEkranRect(a, V), kutuEkranRect(b, V));
+        const orta = g.orta;
         if (Math.abs(p.x - orta.x) <= OK_ETIKET_W / 2 + 10 && Math.abs(p.y - orta.y) <= 20) {
           hedef = { tip: "ok", id: ok.id };
           break;
         }
       }
+      // Sonra kutulara bak
       if (hedef.tip === "tuval") {
         for (const k of [...K].reverse()) {
           const r = kutuEkranRect(k, V);
@@ -367,6 +411,7 @@ export default function Tuval({ ilk, onDegisti }) {
     }
 
     jest.current = { hedef, bas: p, vp0: V, moved: false, pinch: null, modKaydir, modYakinlas };
+    return true; // Responder'ı al
   };
 
   const hareketEt = (e, g) => {
@@ -374,6 +419,7 @@ export default function Tuval({ ilk, onDegisti }) {
     if (!j) return;
 
     const dokunmalar = e.nativeEvent.touches;
+    // Çift parmak zoom
     if (dokunmalar && dokunmalar.length >= 2) {
       const [a, b] = dokunmalar;
       const mesafe = Math.hypot(a.pageX - b.pageX, a.pageY - b.pageY);
@@ -429,12 +475,12 @@ export default function Tuval({ ilk, onDegisti }) {
 
   const alan = useRef(
     PanResponder.create({
-      onStartShouldSetPanResponder: (e, g) => !durumRef.current.duzenle,
+      onStartShouldSetPanResponder: basla, // Fonksiyon olarak ver, içinde duzenle kontrolü var
       onMoveShouldSetPanResponder: (e, g) => !durumRef.current.duzenle && (Math.abs(g.dx) > 5 || Math.abs(g.dy) > 5),
       onPanResponderTerminationRequest: () => false,
-      onPanResponderGrant: (e) => !durumRef.current.duzenle && gesturRef.current.basla(e),
-      onPanResponderMove: (e, g) => !durumRef.current.duzenle && gesturRef.current.hareketEt(e, g),
-      onPanResponderRelease: () => !durumRef.current.duzenle && gesturRef.current.bitir(),
+      onPanResponderGrant: (e) => gesturRef.current.basla(e),
+      onPanResponderMove: (e, g) => gesturRef.current.hareketEt(e, g),
+      onPanResponderRelease: () => gesturRef.current.bitir(),
       onPanResponderTerminate: () => {
         jest.current = null;
         setSurukleniyor(false);
@@ -513,36 +559,47 @@ export default function Tuval({ ilk, onDegisti }) {
         {...alan.panHandlers}
         style={[styles.tuvalKapsayici, WEB && { cursor: imlec }]}
       >
+        {/* OKLAR - FIGMA TARZI BEZIER */}
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
           <Svg width={boyut.w} height={boyut.h}>
             {oklar.map((ok) => {
               const a = ekranHarita[ok.from];
               const b = ekranHarita[ok.to];
               if (!a || !b) return null;
-              const g = okNoktalari(a, b);
+              const g = okYolu(a, b);
               const renk = secim?.id === ok.id ? theme.colors.vurgu : "#9CA3AF";
               return (
                 <Svg key={ok.id}>
-                  <Line x1={g.x1} y1={g.y1} x2={g.x2} y2={g.y2} stroke={renk} strokeWidth={2} />
-                  <Polygon points={g.ucgen} fill={renk} />
+                  <Path
+                    d={g.yol}
+                    stroke={renk}
+                    strokeWidth={2}
+                    fill="none"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <Path
+                    d={`M ${g.ucGen[0]} ${g.ucGen[1]} L ${g.ucGen[2]} ${g.ucGen[3]} L ${g.ucGen[4]} ${g.ucGen[5]} Z`}
+                    fill={renk}
+                  />
                 </Svg>
               );
             })}
           </Svg>
         </View>
 
+        {/* OK ETİKETLERİ (SORULAR) */}
         {oklar.map((ok) => {
           const a = ekranHarita[ok.from];
           const b = ekranHarita[ok.to];
           if (!a || !b) return null;
-          const g = okNoktalari(a, b);
-          const orta = { x: (g.x1 + g.x2) / 2, y: (g.y1 + g.y2) / 2 };
+          const g = okYolu(a, b);
           const duzenleniyor = duzenle?.tip === "ok" && duzenle.id === ok.id;
           return (
             <View
               key={ok.id}
               pointerEvents={duzenleniyor ? "auto" : "none"}
-              style={[styles.okEtiket, { left: orta.x - OK_ETIKET_W / 2, top: orta.y - 16 }]}
+              style={[styles.okEtiket, { left: g.orta.x - OK_ETIKET_W / 2, top: g.orta.y - 16 }]}
             >
               {duzenleniyor ? (
                 <TextInput
@@ -571,6 +628,7 @@ export default function Tuval({ ilk, onDegisti }) {
           );
         })}
 
+        {/* KUTULAR */}
         {kutular.map((k) => (
           <Kutu
             key={k.id}
@@ -585,6 +643,7 @@ export default function Tuval({ ilk, onDegisti }) {
           />
         ))}
 
+        {/* KABUL / RED BUTONLARI */}
         {kabulKonum && (
           <View
             pointerEvents="box-none"
@@ -599,6 +658,7 @@ export default function Tuval({ ilk, onDegisti }) {
           </View>
         )}
 
+        {/* ZOOM KONTROLLERİ */}
         <View style={styles.olcekKontrol}>
           <Pressable onPress={() => yakinlastir(0.8)} hitSlop={6} style={styles.olcekButon}>
             <Text style={styles.olcekYazi}>−</Text>

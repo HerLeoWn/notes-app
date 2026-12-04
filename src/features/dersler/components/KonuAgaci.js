@@ -17,8 +17,8 @@ function KonuSatiri({ konu, derinlik, eylemler }) {
 
   const notAc = async () => {
     try {
-      const n = await api.notEkle({ konuId: konu.id });
-      // Başlığı state olarak gönderiyoruz, tuval sayfasında bunu yakalayacağız
+      // Backend'e konu başlığını da gönder ki "Adsız Not" olmasın
+      const n = await api.notEkle({ konuId: konu.id, baslik: konu.ad });
       router.push({
         pathname: `/tuval/${n.id}`,
         params: { baslik: konu.ad }

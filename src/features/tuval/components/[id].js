@@ -85,7 +85,7 @@ export default function TuvalSayfasi() {
         </View>
       </View>
 
-      <Tuval key={id} ilk={not.tuval} onKaydet={kaydet} />
+      <Tuval key={id} ilk={ilkVeri} onKaydet={kaydet} />
     </View>
   );
 }
