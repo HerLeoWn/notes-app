@@ -39,19 +39,19 @@ function KonuSatiri({ konu, derinlik, eylemler }) {
         </Text>
 
         <View style={styles.eylemler}>
-          <Pressable onPress={() => eylemler.onCalis(konu)} hitSlop={8}>
-            <Text style={styles.eylem}>Bugün</Text>
+          <Pressable onPress={() => eylemler.onCalis(konu)} hitSlop={12} style={styles.eylemButon}>
+            <Text style={styles.eylemYazi}>Bugün</Text>
           </Pressable>
-          <Pressable onPress={notAc} hitSlop={8}>
-            <Text style={styles.eylem}>Not</Text>
+          <Pressable onPress={notAc} hitSlop={12} style={styles.eylemButon}>
+            <Text style={styles.eylemYazi}>Not</Text>
           </Pressable>
-          <Pressable onPress={() => setAltAcik((v) => !v)} hitSlop={8}>
-            <Text style={styles.eylem}>+ Alt</Text>
-          </Pressable>
-          <Pressable onPress={() => eylemler.onSil(konu)} hitSlop={8}>
-            <Text style={styles.sil}>Sil</Text>
+          <Pressable onPress={() => setAltAcik((v) => !v)} hitSlop={12} style={[styles.eylemButon, styles.altEkle]}>
+            <Text style={[styles.eylemYazi, styles.altEkleYazi]}>+ Alt</Text>
           </Pressable>
         </View>
+        <Pressable onPress={() => eylemler.onSil(konu)} hitSlop={12} style={styles.silBtn}>
+          <Text style={styles.sil}>Sil</Text>
+        </Pressable>
       </View>
 
       {altAcik && (
@@ -106,9 +106,13 @@ const styles = StyleSheet.create({
   tik: { color: "#FFFFFF", fontFamily: theme.fonts.kalin, fontSize: 14 },
   ad: { flex: 1, fontFamily: theme.fonts.yari, fontSize: 16, color: theme.colors.ikincil },
   tamam: { textDecorationLine: "line-through", color: theme.colors.metinSolgun },
-  eylemler: { flexDirection: "row", gap: 10 },
-  eylem: { fontFamily: theme.fonts.yari, fontSize: 13, color: theme.colors.ikincil },
-  sil: { fontFamily: theme.fonts.yari, fontSize: 13, color: "#D9423A" },
+  eylemler: { flexDirection: "row", gap: 6 },
+  eylemButon: { paddingHorizontal: 8, paddingVertical: 4, backgroundColor: theme.colors.ikincilYumusak, borderRadius: theme.radius.buton },
+  eylemYazi: { fontFamily: theme.fonts.yari, fontSize: 12, color: theme.colors.ikincil },
+  altEkle: { backgroundColor: theme.colors.vurgu + "20" },
+  altEkleYazi: { color: theme.colors.vurgu },
+  silBtn: { marginLeft: 8, paddingHorizontal: 8 },
+  sil: { fontFamily: theme.fonts.yari, fontSize: 12, color: "#D9423A" },
   altGiris: { flexDirection: "row", gap: theme.spacing.sm, marginTop: theme.spacing.sm },
   girdi: {
     flex: 1,
