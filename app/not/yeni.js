@@ -8,22 +8,22 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
+import { router, useLocalSearchParams } from "expo-router";
 import { theme } from "@/theme";
 import { api } from "@/services/api";
-import Sayfa from "@/shared/components/Sayfa";
 import { useToast } from "@/shared/toast/ToastContext";
-import { router, useLocalSearchParams } from "expo-router";
+import Sayfa from "@/shared/components/Sayfa";
 
-
-const { konuId } = useLocalSearchParams();
 export default function YeniNot() {
+  const { konuId } = useLocalSearchParams();
+  const toast = useToast();
+
   const [baslik, setBaslik] = useState("");
   const [icerik, setIcerik] = useState("");
   const [kaydediliyor, setKaydediliyor] = useState(false);
   const [hata, setHata] = useState("");
-  const toast = useToast();
 
-  const geri = () => (router.canGoBack() ? router.back() : router.replace("/"));
+  const geri = () => (router.canGoBack() ? router.back() : router.replace("/notlar"));
 
   const kaydet = async () => {
     if (!baslik.trim()) {
@@ -33,13 +33,18 @@ export default function YeniNot() {
     setKaydediliyor(true);
     setHata("");
     try {
-        const sonuc = await api.notEkle({ baslik: baslik.trim(), icerik, konuId });
-        router.replace(`/tuval/${sonuc.id}`);
-      } catch (e) {
-        setHata(`Kaydedilemedi: ${e.message}`);
-      } finally {
-        setKaydediliyor(false);
-      }
+      const sonuc = await api.notEkle({
+        baslik: baslik.trim(),
+        icerik,
+        konuId: konuId ? Number(konuId) : null,
+      });
+      toast("Not eklendi");
+      router.replace(`/tuval/${sonuc.id}`);
+    } catch (e) {
+      setHata(`Kaydedilemedi: ${e.message}`);
+    } finally {
+      setKaydediliyor(false);
+    }
   };
 
   return (
@@ -108,10 +113,5 @@ const styles = StyleSheet.create({
     color: theme.colors.ikincil,
     paddingTop: theme.spacing.md,
   },
-  hata: {
-    fontFamily: theme.fonts.normal,
-    fontSize: 13,
-    color: "#D9423A",
-    marginTop: theme.spacing.sm,
-  },
+  hata: { fontFamily: theme.fonts.normal, fontSize: 13, color: "#D9423A", marginTop: theme.spacing.sm },
 });
