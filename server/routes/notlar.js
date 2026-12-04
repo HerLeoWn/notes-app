@@ -4,44 +4,42 @@ import { hareketKaydet } from "../lib/hareket.js";
 
 const router = Router();
 
-// Not bağlanacak konu kullanıcının olmalı
+// Notlar kişiye özeldir. Başka kullanıcının notu bulunamaz gibi davranır.
+async function notBul(id, kullaniciId) {
+  const { rows } = await sorgu(
+    `SELECT n.id, n.baslik, n.tuval, n.olusturma, n.guncelleme, k.ad AS sahibi
+     FROM notlar n
+     JOIN kullanicilar k ON k.id = n.kullanici_id
+     WHERE n.id = $1 AND n.kullanici_id = $2`,
+    [id, kullaniciId]
+  );
+  return rows[0] ?? null;
+}
+
 async function konuSahibiMi(konuId, kullaniciId) {
   if (!konuId) return true;
-  const { rowCount } = await sorgu(
-    "SELECT 1 FROM konular WHERE id = $1 AND kullanici_id = $2",
-    [konuId, kullaniciId]
-  );
+  const { rowCount } = await sorgu("SELECT 1 FROM konular WHERE id = $1 AND kullanici_id = $2", [
+    konuId,
+    kullaniciId,
+  ]);
   return rowCount > 0;
 }
 
-// Değiştirme ve silme yalnızca notun sahibine açık
-async function notSahibiMi(notId, kullaniciId) {
-  const { rowCount } = await sorgu(
-    "SELECT 1 FROM notlar WHERE id = $1 AND kullanici_id = $2",
-    [notId, kullaniciId]
-  );
-  return rowCount > 0;
-}
-
-router.get("/", async (_req, res) => {
+// Yalnızca kendi notların listelenir
+router.get("/", async (req, res) => {
   const { rows } = await sorgu(
     `SELECT n.id, n.baslik, n.olusturma, n.guncelleme, k.ad AS sahibi
      FROM notlar n
-     LEFT JOIN kullanicilar k ON k.id = n.kullanici_id
-     ORDER BY n.guncelleme DESC`
+     JOIN kullanicilar k ON k.id = n.kullanici_id
+     WHERE n.kullanici_id = $1
+     ORDER BY n.guncelleme DESC`,
+    [req.kullaniciId]
   );
   res.json(rows);
 });
 
 router.get("/:id", async (req, res) => {
-  const { rows } = await sorgu(
-    `SELECT n.id, n.baslik, n.tuval, n.olusturma, n.guncelleme, k.ad AS sahibi
-     FROM notlar n
-     LEFT JOIN kullanicilar k ON k.id = n.kullanici_id
-     WHERE n.id = $1`,
-    [req.params.id]
-  );
-  const not = rows[0];
+  const not = await notBul(req.params.id, req.kullaniciId);
   if (!not) return res.status(404).json({ hata: "Not bulunamadı" });
 
   const tuval = JSON.parse(not.tuval);
@@ -69,16 +67,14 @@ router.post("/", async (req, res) => {
     [req.kullaniciId, baslik, JSON.stringify({ icerik, kutular: [], oklar: [] }), simdi, simdi, konuId]
   );
 
-  await hareketKaydet(req.kullaniciId, "not", `"${baslik}" notunu ekledi`);
+  // Başlık akışa yazılmaz, eşin bu notun adını göremesin
+  await hareketKaydet(req.kullaniciId, "not", "yeni bir not ekledi");
   res.status(201).json({ id: rows[0].id, baslik });
 });
 
 router.put("/:id/tuval", async (req, res) => {
-  if (!(await notSahibiMi(req.params.id, req.kullaniciId))) {
-    return res.status(404).json({ hata: "Not bulunamadı" });
-  }
-
-  const { rows } = await sorgu("SELECT tuval FROM notlar WHERE id = $1", [req.params.id]);
+  const not = await notBul(req.params.id, req.kullaniciId);
+  if (!not) return res.status(404).json({ hata: "Not bulunamadı" });
 
   const kutular = (Array.isArray(req.body?.kutular) ? req.body.kutular : []).slice(0, 300).map((k) => ({
     id: String(k.id).slice(0, 24),
@@ -98,32 +94,29 @@ router.put("/:id/tuval", async (req, res) => {
       soru: String(o.soru ?? "").slice(0, 200),
     }));
 
-  const mevcut = JSON.parse(rows[0].tuval);
-  await sorgu("UPDATE notlar SET tuval = $1, guncelleme = $2 WHERE id = $3", [
+  const mevcut = JSON.parse(not.tuval);
+  await sorgu("UPDATE notlar SET tuval = $1, guncelleme = $2 WHERE id = $3 AND kullanici_id = $4", [
     JSON.stringify({ ...mevcut, kutular, oklar }),
     new Date().toISOString(),
     req.params.id,
+    req.kullaniciId,
   ]);
   res.json({ ok: true });
 });
 
 router.put("/:id", async (req, res) => {
-  if (!(await notSahibiMi(req.params.id, req.kullaniciId))) {
-    return res.status(404).json({ hata: "Not bulunamadı" });
-  }
+  const not = await notBul(req.params.id, req.kullaniciId);
+  if (!not) return res.status(404).json({ hata: "Not bulunamadı" });
 
   const baslik = String(req.body?.baslik ?? "").trim();
   const icerik = String(req.body?.icerik ?? "");
   if (!baslik) return res.status(400).json({ hata: "Başlık boş olamaz" });
 
-  const { rows } = await sorgu("SELECT tuval FROM notlar WHERE id = $1", [req.params.id]);
-  const tuval = { ...JSON.parse(rows[0].tuval), icerik };
-  await sorgu("UPDATE notlar SET baslik = $1, tuval = $2, guncelleme = $3 WHERE id = $4", [
-    baslik,
-    JSON.stringify(tuval),
-    new Date().toISOString(),
-    req.params.id,
-  ]);
+  const tuval = { ...JSON.parse(not.tuval), icerik };
+  await sorgu(
+    "UPDATE notlar SET baslik = $1, tuval = $2, guncelleme = $3 WHERE id = $4 AND kullanici_id = $5",
+    [baslik, JSON.stringify(tuval), new Date().toISOString(), req.params.id, req.kullaniciId]
+  );
   res.json({ ok: true });
 });
 
