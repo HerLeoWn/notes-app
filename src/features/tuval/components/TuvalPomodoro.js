@@ -14,7 +14,7 @@ export default function TuvalPomodoro({ baslangic, onAc, onKapat, konum = "sag-u
   const [fazIndex, setFazIndex] = useState(0);
   const [kalan, setKalan] = useState(FAZLAR[0].sure);
   const [calisiyor, setCalisiyor] = useState(false);
-  const anim = useRef(new Animated.Value(0)).current;
+  const anim = useRef(new Animated.Value(0));
 
   const anlikFaz = FAZLAR[fazIndex];
   const anlikRenk = colors[anlikFaz.renk];
@@ -37,7 +37,7 @@ export default function TuvalPomodoro({ baslangic, onAc, onKapat, konum = "sag-u
   }, [calisiyor, fazIndex]);
 
   useEffect(() => {
-    Animated.timing(anim, {
+    Animated.timing(anim.current, {
       toValue: genis ? 1 : 0,
       duration: 200,
       useNativeDriver: Platform.OS !== "web",

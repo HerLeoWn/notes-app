@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { View, Text, TextInput, Pressable, StyleSheet, PanResponder, Platform } from "react-native";
+import { View, Text, TextInput, Pressable, StyleSheet, PanResponder, Platform, useColorScheme } from "react-native";
 import Svg, { Path, Polygon } from "react-native-svg";
 import { theme, temayiSec } from "@/theme";
 import TuvalPomodoro from "./TuvalPomodoro";
@@ -136,7 +136,7 @@ function Kutu({ kutu, r, olcek, secili, baglantiBekliyor, duzenleniyor, taslak, 
           backgroundColor: colors.tuvalKutu,
           borderWidth: 1,
           borderColor: colors.tuvalKenar,
-          shadowColor: colors.tuvalGolge.split(",")[0].replace("rgba(", "").replace(")", ""),
+          shadowColor: "#000",
           shadowOpacity: 0.08,
           shadowRadius: 12,
           shadowOffset: { width: 0, height: 4 },
@@ -145,7 +145,7 @@ function Kutu({ kutu, r, olcek, secili, baglantiBekliyor, duzenleniyor, taslak, 
         secili && {
           borderWidth: 2,
           borderColor: colors.tuvalKenarSecili,
-          shadowColor: colors.tuvalGolgeSecili.split(",")[0].replace("rgba(", "").replace(")", ""),
+          shadowColor: colors.tuvalVurgu,
           shadowOpacity: 0.15,
           shadowRadius: 16,
           shadowOffset: { width: 0, height: 6 },
@@ -211,7 +211,9 @@ export default function Tuval({ ilk, onDegisti }) {
   const alt = useRef(false);
 
   const durumRef = useRef({});
-  durumRef.current = { kutular, oklar, secim, baglanti, duzenle, taslak };
+  useEffect(() => {
+    durumRef.current = { kutular, oklar, secim, baglanti, duzenle, taslak };
+  }, [kutular, oklar, secim, baglanti, duzenle, taslak]);
   const gesturRef = useRef({});
 
   useEffect(() => {

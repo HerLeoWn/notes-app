@@ -10,17 +10,17 @@ const sureYazi = (ms) => {
 };
 
 export default function MolaPerdesi({ kalan, onKapat, faz = "mola" }) {
-  const opak = useRef(new Animated.Value(0)).current;
+  const opak = useRef(new Animated.Value(0));
   const renkSemasi = useColorScheme();
   const colors = temayiSec(renkSemasi === "dark");
   const isMola = faz === "mola";
 
   useEffect(() => {
-    Animated.timing(opak, { toValue: 1, duration: 350, useNativeDriver: yerel }).start();
+    Animated.timing(opak.current, { toValue: 1, duration: 350, useNativeDriver: yerel }).start();
   }, [opak]);
 
   return (
-    <Animated.View style={[styles.perde, { opacity: opak, backgroundColor: "rgba(0,0,0,0.5)" }]}>
+    <Animated.View style={[styles.perde, { opacity: opak.current, backgroundColor: "rgba(0,0,0,0.5)" }]}>
       <View style={[styles.kart, { backgroundColor: colors.kart }]}>
         <Text style={[styles.etiket, { color: isMola ? colors.pomodoroMola : colors.pomodoroCalisma }]}>
           {isMola ? "Mola" : "Çalışma"}
