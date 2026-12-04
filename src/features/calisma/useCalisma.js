@@ -92,14 +92,13 @@ export function useCalisma(benimId) {
     }
   }, [simdi, kaynakAnahtar, kaynakBaslangic, toast]);
 
-  // Mola/Çalışma perdesi: her fazda görünür (kullanıcı kapatmadıysa)
+  // Mola perdesi: yalnızca mola fazındayken ve kullanıcı kapatmadıysa görünür
   let molaVeri = null;
   if (kaynakAnahtar) {
     const f = durumHesapla(kaynakBaslangic, simdi);
     const anahtar = `${kaynakAnahtar}:${f.faz}`;
-    // Hem mola hem çalışma fazında perdesi göster (eğer kullanıcı kapatmadıysa)
-    if (molaKapali !== anahtar) {
-      molaVeri = { kalan: f.kalan, anahtar, faz: f.mola ? "mola" : "calisma" };
+    if (f.mola && molaKapali !== anahtar) {
+      molaVeri = { kalan: f.kalan, anahtar };
     }
   }
   const molaKapat = () => setMolaKapali(molaVeri?.anahtar ?? null);

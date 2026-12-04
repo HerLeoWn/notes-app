@@ -1,11 +1,7 @@
-import { useEffect, useRef, useState, useCallback } from "react";
-import { View, Text, TextInput, Pressable, StyleSheet, PanResponder, Platform, useColorScheme } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { View, Text, TextInput, Pressable, StyleSheet, PanResponder, Platform } from "react-native";
 import Svg, { Path } from "react-native-svg";
-import { theme, temayiSec } from "@/theme";
-import TuvalPomodoro from "./TuvalPomodoro";
-import { useCalismaCtx } from "@/features/calisma/CalismaContext";
-import { getCanvasStyles } from "./CanvasStyles";
-import CanvasBox from "./CanvasBox";
+import { theme } from "@/theme";
 
 const KAYIT_GECIKME = 700;
 const KUTU_W = 240;
@@ -98,8 +94,13 @@ export default function Tuval({ ilk, onDegisti }) {
   const colors = temayiSec(renkSemasi === "dark");
   const s = getCanvasStyles(colors);
 
-  const calisma = useCalismaCtx();
-  const aktifBaslangic = calisma?.durum?.oda?.baslangic || calisma?.durum?.kisisel?.baslangic || null;
+  // İlk yüklemede yanki geçmişini başlat
+  useEffect(() => {
+    if (ilk?.kutular || ilk?.oklar) {
+      setYanki([{ kutular: ilk?.kutular ?? [], oklar: ilk?.oklar ?? [] }]);
+      setYankiIndex(0);
+    }
+  }, [ilk]);
 
   const vpRef = useRef(BASLANGIC_VP);
   const kapRef = useRef(null);
@@ -156,20 +157,6 @@ export default function Tuval({ ilk, onDegisti }) {
     jest.current = null;
   };
 
-<<<<<<< HEAD
-  const alan = useRef(PanResponder.create({
-    onStartShouldSetPanResponder: () => true,
-    onPanResponderGrant: basla,
-    onPanResponderMove: hareketEt,
-    onPanResponderRelease: bitir,
-  })).current;
-
-  return (
-    <View style={s.kok}>
-      <View ref={kapRef} onLayout={(e) => { kapRef.current?.measure((_x, _y, _w, _h, px, py) => { kapSayfa.current = { x: px, y: py }; }); }} {...alan.panHandlers} style={s.tuvalKapsayici}>
-        <View style={StyleSheet.absoluteFill}>
-          <Svg>{oklar.map(ok => { /* Ok çizimi */ })}</Svg>
-=======
   gesturRef.current = { basla, hareketEt, bitir };
 
   const alan = useRef(
@@ -414,16 +401,7 @@ export default function Tuval({ ilk, onDegisti }) {
           <Pressable onPress={() => yakinlastir(1.25)} hitSlop={6} style={styles.olcekButon}>
             <Text style={styles.olcekYazi}>+</Text>
           </Pressable>
->>>>>>> parent of f8510ed (Geri dönülüceğini düşündüğüm işlem v10)
         </View>
-        {kutular.map(k => (
-          <CanvasBox
-             key={k.id} kutu={k} r={kutuEkranRect(k, vp)} olcek={vp.s}
-             secili={secim?.id === k.id} duzenleniyor={duzenle?.id === k.id}
-             taslak={taslak} onTaslak={setTaslak} colors={colors}
-          />
-        ))}
-        <TuvalPomodoro baslangic={aktifBaslangic} />
       </View>
     </View>
   );

@@ -53,7 +53,7 @@ function Kabuk() {
         <OzetPaneli odaId={calisma.panelOdaId} onKapat={calisma.panelKapat} />
       )}
       {kullanici && calisma?.molaVeri && (
-        <MolaPerdesi kalan={calisma.molaVeri.kalan} onKapat={calisma.molaKapat} faz={calisma.molaVeri.faz} />
+        <MolaPerdesi kalan={calisma.molaVeri.kalan} onKapat={calisma.molaKapat} />
       )}
     </View>
   );
