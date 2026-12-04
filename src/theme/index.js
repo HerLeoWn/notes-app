@@ -43,13 +43,6 @@ const ACIK = {
   pomodoroMola: "#F59E0B",      // Amber - mola fazı
   pomodoroCalismaYumusak: "#CCFBF7",
   pomodoroMolaYumusak: "#FEF3C7",
-
-  // ===== ÖZEL: TUVAL (CANVAS) =====
-  tuvalZemin: "#F5F5F0",
-  tuvalKutu: "#FFFFFF",
-  tuvalKenar: "#E8E4D9",
-  tuvalMetin: "#1A1F2E",
-  tuvalVurgu: "#0D9488",
 };
 
 const KOYU = {
@@ -92,13 +85,6 @@ const KOYU = {
   pomodoroMola: "#FBBF24",
   pomodoroCalismaYumusak: "#0D3A36",
   pomodoroMolaYumusak: "#3A2E0A",
-
-  // ===== ÖZEL: TUVAL (CANVAS) =====
-  tuvalZemin: "#0D1117",
-  tuvalKutu: "#212A36",
-  tuvalKenar: "#30363D",
-  tuvalMetin: "#EDF2F7",
-  tuvalVurgu: "#2DD4BF",
 };
 
 // Tema yardımcı fonksiyonu

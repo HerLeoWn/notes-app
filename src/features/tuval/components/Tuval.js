@@ -156,6 +156,7 @@ export default function Tuval({ ilk, onDegisti }) {
     jest.current = null;
   };
 
+<<<<<<< HEAD
   const alan = useRef(PanResponder.create({
     onStartShouldSetPanResponder: () => true,
     onPanResponderGrant: basla,
@@ -168,6 +169,252 @@ export default function Tuval({ ilk, onDegisti }) {
       <View ref={kapRef} onLayout={(e) => { kapRef.current?.measure((_x, _y, _w, _h, px, py) => { kapSayfa.current = { x: px, y: py }; }); }} {...alan.panHandlers} style={s.tuvalKapsayici}>
         <View style={StyleSheet.absoluteFill}>
           <Svg>{oklar.map(ok => { /* Ok çizimi */ })}</Svg>
+=======
+  gesturRef.current = { basla, hareketEt, bitir };
+
+  const alan = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: basla, // Fonksiyon olarak ver, içinde duzenle kontrolü var
+      onMoveShouldSetPanResponder: (e, g) => !durumRef.current.duzenle && (Math.abs(g.dx) > 5 || Math.abs(g.dy) > 5),
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: (e) => gesturRef.current.basla(e),
+      onPanResponderMove: (e, g) => gesturRef.current.hareketEt(e, g),
+      onPanResponderRelease: () => gesturRef.current.bitir(),
+      onPanResponderTerminate: () => {
+        jest.current = null;
+        setSurukleniyor(false);
+      },
+    })
+  ).current;
+
+  const yakinlastir = (carpan) => {
+    const v = vpRef.current;
+    const { w, h } = boyutRef.current;
+    const d = dunyaya({ x: w / 2, y: h / 2 }, v);
+    const s = v.s * carpan;
+    setVp({ s, x: w / 2 - d.x * s, y: h / 2 - d.y * s });
+  };
+
+  const ekranHarita = Object.fromEntries(kutular.map((k) => [k.id, kutuEkranRect(k, vp)]));
+  const secKutu = !duzenle && secim?.tip === "kutu" ? kutular.find((k) => k.id === secim.id) : null;
+  const secOk = !duzenle && secim?.tip === "ok" ? oklar.find((o) => o.id === secim.id) : null;
+
+  const yanPanelKapat = () => setYanPanel(null);
+  const yanPanelKaydet = () => {
+    if (!yanPanel) return;
+    if (yanPanel.tip === "kutu") {
+      setKutular((o) => o.map((k) => (k.id === yanPanel.id ? { ...k, metin: yanPanelMetin } : k)));
+    } else {
+      setOklar((o) => o.map((x) => (x.id === yanPanel.id ? { ...x, soru: yanPanelMetin } : x)));
+    }
+    setYanPanel(null);
+  };
+
+  const imlec = WEB
+    ? surukleniyor
+      ? "grabbing"
+      : tus.bosluk
+      ? "grab"
+      : tus.alt
+      ? "zoom-in"
+      : undefined
+    : undefined;
+
+  let kabulKonum = null;
+  if (duzenle && degisiklikVar()) {
+    if (duzenle.tip === "kutu") {
+      const r = ekranHarita[duzenle.id];
+      if (r) kabulKonum = { x: r.x, y: r.y + r.h / 2 + 10 };
+    } else {
+      const ok = oklar.find((o) => o.id === duzenle.id);
+      const a = ok && ekranHarita[ok.from];
+      const b = ok && ekranHarita[ok.to];
+      if (a && b) kabulKonum = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 + 22 };
+    }
+  }
+
+  let altBarIcerik;
+  if (duzenle) {
+    altBarIcerik = <Text style={styles.ipucu}>Yazdığını kabul et ya da reddet</Text>;
+  } else if (baglanti) {
+    altBarIcerik = <Text style={styles.ipucu}>Bağlamak istediğin kutuya dokun</Text>;
+  } else if (secKutu) {
+    altBarIcerik = (
+      <View style={styles.barSatir}>
+        <Pressable onPress={() => setBaglanti(secKutu.id)} style={styles.barButon}>
+          <Text style={styles.barButonYazi}>Ok bağla</Text>
+        </Pressable>
+        <Pressable onPress={() => duzenlemeyeAc("kutu", secKutu.id)} style={styles.barButon}>
+          <Text style={styles.barButonYazi}>Düzenle</Text>
+        </Pressable>
+        <Pressable
+          onPress={() => {
+            setYanPanel({ tip: "kutu", id: secKutu.id });
+            setYanPanelMetin(secKutu.metin || "");
+          }}
+          style={styles.barButon}
+        >
+          <Text style={styles.barButonYazi}>Detay</Text>
+        </Pressable>
+        <Pressable onPress={() => kutuSil(secKutu.id)} hitSlop={8} style={styles.barSilAlan}>
+          <Text style={styles.barSil}>Sil</Text>
+        </Pressable>
+      </View>
+    );
+  } else if (secOk) {
+    altBarIcerik = (
+      <View style={styles.barSatir}>
+        <Pressable onPress={() => duzenlemeyeAc("ok", secOk.id)} style={styles.barButon}>
+          <Text style={styles.barButonYazi}>Düzenle</Text>
+        </Pressable>
+        <Pressable
+          onPress={() => {
+            setYanPanel({ tip: "ok", id: secOk.id });
+            setYanPanelMetin(secOk.soru || "");
+          }}
+          style={styles.barButon}
+        >
+          <Text style={styles.barButonYazi}>Detay</Text>
+        </Pressable>
+        <Pressable onPress={() => okSil(secOk.id)} hitSlop={8} style={styles.barSilAlan}>
+          <Text style={styles.barSil}>Oku sil</Text>
+        </Pressable>
+      </View>
+    );
+  } else {
+    altBarIcerik = <Text style={styles.ipucu}>{IPUCU}</Text>;
+  }
+
+  return (
+    <View style={styles.kok}>
+      {/* Yan Panel (Sağ tarafta açılır) */}
+      {yanPanel && (
+        <YanPanel
+          seciliKutu={yanPanel.tip === "kutu" ? secKutu : null}
+          seciliOk={yanPanel.tip === "ok" ? secOk : null}
+          metin={yanPanelMetin}
+          onMetinDegis={setYanPanelMetin}
+          onKapat={yanPanelKapat}
+          onKaydet={yanPanelKaydet}
+        />
+      )}
+      <View
+        ref={kapRef}
+        onLayout={onLayout}
+        {...alan.panHandlers}
+        style={[styles.tuvalKapsayici, WEB && { cursor: imlec }]}
+      >
+        {/* OKLAR - FIGMA TARZI BEZIER */}
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          <Svg width={boyut.w} height={boyut.h}>
+            {oklar.map((ok) => {
+              const a = ekranHarita[ok.from];
+              const b = ekranHarita[ok.to];
+              if (!a || !b) return null;
+              const g = okYolu(a, b);
+              const renk = secim?.id === ok.id ? theme.colors.vurgu : "#9CA3AF";
+              return (
+                <Svg key={ok.id}>
+                  <Path
+                    d={g.yol}
+                    stroke={renk}
+                    strokeWidth={2}
+                    fill="none"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <Path
+                    d={`M ${g.ucGen[0]} ${g.ucGen[1]} L ${g.ucGen[2]} ${g.ucGen[3]} L ${g.ucGen[4]} ${g.ucGen[5]} Z`}
+                    fill={renk}
+                  />
+                </Svg>
+              );
+            })}
+          </Svg>
+        </View>
+
+        {/* OK ETİKETLERİ (SORULAR) */}
+        {oklar.map((ok) => {
+          const a = ekranHarita[ok.from];
+          const b = ekranHarita[ok.to];
+          if (!a || !b) return null;
+          const g = okYolu(a, b);
+          const duzenleniyor = duzenle?.tip === "ok" && duzenle.id === ok.id;
+          return (
+            <View
+              key={ok.id}
+              pointerEvents={duzenleniyor ? "auto" : "none"}
+              style={[styles.okEtiket, { left: g.orta.x - OK_ETIKET_W / 2, top: g.orta.y - 16 }]}
+            >
+              {duzenleniyor ? (
+                <TextInput
+                  value={taslak}
+                  onChangeText={setTaslak}
+                  autoFocus
+                  placeholder="Soru yaz…"
+                  placeholderTextColor={theme.colors.metinSolgun}
+                  selectionColor={theme.colors.vurgu}
+                  underlineColorAndroid="transparent"
+                  style={[styles.okGirdi, GIRDI_TEMIZ]}
+                />
+              ) : (
+                <Text
+                  numberOfLines={2}
+                  style={[
+                    styles.okEtiketYazi,
+                    !ok.soru && styles.soluk,
+                    secim?.id === ok.id && styles.okEtiketSecili,
+                  ]}
+                >
+                  {ok.soru || "soru ekle"}
+                </Text>
+              )}
+            </View>
+          );
+        })}
+
+        {/* KUTULAR */}
+        {kutular.map((k) => (
+          <Kutu
+            key={k.id}
+            kutu={k}
+            r={ekranHarita[k.id]}
+            olcek={vp.s}
+            secili={secim?.tip === "kutu" && secim.id === k.id}
+            baglantiBekliyor={baglanti === k.id}
+            duzenleniyor={duzenle?.tip === "kutu" && duzenle.id === k.id}
+            taslak={taslak}
+            onTaslak={setTaslak}
+          />
+        ))}
+
+        {/* KABUL / RED BUTONLARI */}
+        {kabulKonum && (
+          <View
+            pointerEvents="box-none"
+            style={[styles.kabulKapsayici, { left: kabulKonum.x - 115, top: kabulKonum.y }]}
+          >
+            <Pressable onPress={kabul} style={styles.kabulButon}>
+              <Text style={styles.kabulYazi}>Kabul et</Text>
+            </Pressable>
+            <Pressable onPress={reddet} style={styles.reddetButon}>
+              <Text style={styles.reddetYazi}>Reddet</Text>
+            </Pressable>
+          </View>
+        )}
+
+        {/* ZOOM KONTROLLERİ */}
+        <View style={styles.olcekKontrol}>
+          <Pressable onPress={() => yakinlastir(0.8)} hitSlop={6} style={styles.olcekButon}>
+            <Text style={styles.olcekYazi}>−</Text>
+          </Pressable>
+          <Pressable onPress={() => setVp(BASLANGIC_VP)} hitSlop={6} style={styles.olcekButon}>
+            <Text style={styles.olcekYaziKucuk}>{Math.round(vp.s * 100)}%</Text>
+          </Pressable>
+          <Pressable onPress={() => yakinlastir(1.25)} hitSlop={6} style={styles.olcekButon}>
+            <Text style={styles.olcekYazi}>+</Text>
+          </Pressable>
+>>>>>>> parent of f8510ed (Geri dönülüceğini düşündüğüm işlem v10)
         </View>
         {kutular.map(k => (
           <CanvasBox
