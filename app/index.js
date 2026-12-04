@@ -20,6 +20,7 @@ import SinavBildirimi, {
 } from "@/features/ana-ekran/components/SinavBildirimi";
 import { sinavBildirimi, aciliyet } from "@/features/dersler/utils";
 import { selamlama } from "@/features/ana-ekran/selamlama";
+import { onayAl } from "@/shared/onayAl";
 
 // Aynı uygulama açılışında bir bildirim bir kez toast olarak çıkar
 const oturumdaGosterilen = new Set();
@@ -125,6 +126,17 @@ export default function AnaEkran() {
     yenile();
   };
 
+  const notSil = async (n) => {
+  if (!(await onayAl(`"${n.baslik}" notu silinsin mi?`))) return;
+  try {
+    await api.notSil(n.id);
+    toast("Not silindi");
+  } catch (e) {
+    toast(e.message, "hata");
+  }
+  yenile();
+};
+
   const hareketleriTemizle = async () => {
     if (!(await onayAl("Tüm son hareketler silinsin mi?"))) return;
     try {
@@ -182,23 +194,30 @@ export default function AnaEkran() {
         ) : (
           <View style={styles.izgara}>
             {notlar.slice(0, 4).map((n) => (
-              <Pressable
-                key={n.id}
-                onPress={() => router.push(`/not/${n.id}`)}
-                style={({ pressed }) => [
-                  styles.notKart,
-                  genis && styles.notKartGenis,
-                  pressed && { opacity: 0.85 },
-                ]}
-              >
-                <Text style={theme.type.altBaslik} numberOfLines={2}>
-                  {n.baslik}
-                </Text>
-                <Text style={styles.notAlt}>
-                  {n.sahibi ?? "Bilinmeyen"} · {new Date(n.olusturma).toLocaleDateString("tr-TR")}
-                </Text>
-              </Pressable>
-            ))}
+                <View
+                  key={n.id}
+                  style={[styles.notKart, genis && styles.notKartGenis, { flexDirection: "row", alignItems: "center", paddingRight: 0 }]}
+                >
+                  <Pressable
+                    onPress={() => router.push(`/tuval/${n.id}`)}
+                    style={({ pressed }) => [{ flex: 1 }, pressed && { opacity: 0.85 }]}
+                  >
+                    <Text style={theme.type.altBaslik} numberOfLines={2}>
+                      {n.baslik}
+                    </Text>
+                    <Text style={styles.notAlt}>
+                      {n.sahibi ?? "Bilinmeyen"} · {new Date(n.olusturma).toLocaleDateString("tr-TR")}
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => notSil(n)}
+                    hitSlop={10}
+                    style={{ paddingHorizontal: theme.spacing.md }}
+                  >
+                    <Text style={{ fontFamily: theme.fonts.yari, fontSize: 14, color: "#D9423A" }}>Sil</Text>
+                  </Pressable>
+                </View>
+              ))}
           </View>
         )}
       </View>

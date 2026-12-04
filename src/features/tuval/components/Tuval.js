@@ -5,7 +5,6 @@ import {
   TextInput,
   Pressable,
   StyleSheet,
-  ScrollView,
   PanResponder,
   Platform,
 } from "react-native";
@@ -17,10 +16,15 @@ const KUTU_W = 170;
 const KUTU_H = 64;
 const CANVAS_W = 1600;
 const CANVAS_H = 1000;
-const yerelSurucu = Platform.OS !== "web";
+const MIN_OLCEK = 0.4;
+const MAX_OLCEK = 2.5;
+const UZUN_BASMA = 350;
+const WEB = Platform.OS === "web";
+const BASLANGIC_VP = { x: 40, y: 40, s: 1 };
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 const sinirla = (v, min, max) => Math.max(min, Math.min(max, v));
+const dunyaya = (p, v) => ({ x: (p.x - v.x) / v.s, y: (p.y - v.y) / v.s });
 
 const DURUM_YAZI = {
   hazir: "",
@@ -30,11 +34,12 @@ const DURUM_YAZI = {
   hata: "Kaydedilemedi",
 };
 
-function okNoktalari(a, b) {
-  const x1 = a.x + KUTU_W / 2;
-  const y1 = a.y;
-  const x2 = b.x - KUTU_W / 2;
-  const y2 = b.y;
+function okNoktalari(a, b, genislik) {
+  const yarim = genislik / 2;
+  const x1 = a.sx + yarim;
+  const y1 = a.sy;
+  const x2 = b.sx - yarim;
+  const y2 = b.sy;
   const aci = Math.atan2(y2 - y1, x2 - x1);
   const u = 11;
   const sol = [x2 - u * Math.cos(aci - 0.42), y2 - u * Math.sin(aci - 0.42)];
@@ -48,68 +53,116 @@ function okNoktalari(a, b) {
   };
 }
 
-// Kutu kendi dokunuşunu tüketir. Tuval bu dokunuşu görmez.
-function Kutu({ kutu, secili, baglantiBekliyor, onSecim, onHareket, onBitti }) {
+// Kutu kendi dokunuşunu tüketir. Kaydırma modundayken (Space ya da Alt) sürüklenmez.
+function Kutu({ kutu, ekran, olcek, secili, baglantiBekliyor, kaydirmaModu, onSecim, onHareket }) {
   const cb = useRef({});
-  cb.current = { kutu, onSecim, onHareket, onBitti };
+  cb.current = { kutu, olcek, kaydirmaModu, onSecim, onHareket };
   const baslangic = useRef({ x: 0, y: 0 });
   const hareket = useRef(false);
 
   const handlers = useRef(
     PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) + Math.abs(g.dy) > 4,
+      onStartShouldSetPanResponder: () => !cb.current.kaydirmaModu,
+      onMoveShouldSetPanResponder: (_, g) =>
+        !cb.current.kaydirmaModu && Math.abs(g.dx) + Math.abs(g.dy) > 4,
       onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: () => {
         baslangic.current = { x: cb.current.kutu.x, y: cb.current.kutu.y };
         hareket.current = false;
       },
       onPanResponderMove: (_, g) => {
-        hareket.current = true;
+        if (Math.abs(g.dx) + Math.abs(g.dy) > 4) hareket.current = true;
+        const s = cb.current.olcek;
         cb.current.onHareket(
           cb.current.kutu.id,
-          baslangic.current.x + g.dx,
-          baslangic.current.y + g.dy
+          baslangic.current.x + g.dx / s,
+          baslangic.current.y + g.dy / s
         );
       },
       onPanResponderRelease: () => {
-        if (hareket.current) cb.current.onBitti();
-        else cb.current.onSecim(cb.current.kutu.id);
-      },
-      onPanResponderTerminate: () => {
-        if (hareket.current) cb.current.onBitti();
+        if (!hareket.current) cb.current.onSecim(cb.current.kutu.id);
       },
     })
   ).current;
+
+  const w = KUTU_W * olcek;
+  const h = KUTU_H * olcek;
 
   return (
     <View
       {...handlers.panHandlers}
       style={[
         styles.kutu,
-        { left: kutu.x - KUTU_W / 2, top: kutu.y - KUTU_H / 2 },
+        {
+          left: ekran.sx - w / 2,
+          top: ekran.sy - h / 2,
+          width: w,
+          minHeight: h,
+        },
         secili && styles.kutuSecili,
         baglantiBekliyor && styles.kutuBaglanti,
       ]}
     >
-      <Text style={[styles.kutuMetin, !kutu.metin && styles.soluk]} numberOfLines={3}>
+      <Text
+        style={[
+          styles.kutuMetin,
+          { fontSize: sinirla(15 * olcek, 10, 18) },
+          !kutu.metin && styles.soluk,
+        ]}
+        numberOfLines={3}
+      >
         {kutu.metin || "Yazmak için dokun"}
       </Text>
     </View>
   );
 }
 
-export default function Tuval({ ilk, onKaydet, durumYuksekligi = 0 }) {
+export default function Tuval({ ilk, onKaydet }) {
   const [kutular, setKutular] = useState(ilk?.kutular ?? []);
   const [oklar, setOklar] = useState(ilk?.oklar ?? []);
   const [secim, setSecim] = useState(null);
   const [baglantiKaynak, setBaglantiKaynak] = useState(null);
   const [kaydetDurum, setKaydetDurum] = useState("hazir");
+  const [vp, setVpState] = useState(BASLANGIC_VP);
+  const [boyut, setBoyut] = useState({ w: 0, h: 0 });
+  const [tus, setTus] = useState({ bosluk: false, alt: false });
+  const [surukleniyor, setSurukleniyor] = useState(false);
 
+  const vpRef = useRef(BASLANGIC_VP);
+  const boyutRef = useRef({ w: 0, h: 0 });
+  const kapRef = useRef(null);
+  const kapSayfa = useRef({ x: 0, y: 0 });
   const hazir = useRef(false);
   const kaydetRef = useRef(null);
-  const alanCb = useRef(null);
-  const alanBaslangic = useRef({ x: 0, y: 0 });
+  const guncel = useRef({});
+  const basla = useRef({ x: 0, y: 0 });
+  const baslaVp = useRef(BASLANGIC_VP);
+  const hareketEtti = useRef(false);
+  const pinch = useRef(null);
+  const panModu = useRef(false);
+  const uzunBasildi = useRef(false);
+  const basmaZamanlayici = useRef(null);
+  const bosluk = useRef(false);
+  const alt = useRef(false);
+
+  // Ofseti ve ölçeği sınırlar. Tuval tamamen ekrandan kaybolmasın diye.
+  const vpSinirla = (v) => {
+    const s = sinirla(v.s, MIN_OLCEK, MAX_OLCEK);
+    const { w, h } = boyutRef.current;
+    const minX = w - CANVAS_W * s - 120;
+    const minY = h - CANVAS_H * s - 120;
+    return {
+      s,
+      x: Math.min(120, Math.max(minX, v.x)),
+      y: Math.min(120, Math.max(minY, v.y)),
+    };
+  };
+
+  const setVp = (v) => {
+    const c = vpSinirla(v);
+    vpRef.current = c;
+    setVpState(c);
+  };
 
   const kaydetElle = async () => {
     setKaydetDurum("kaydediliyor");
@@ -134,50 +187,222 @@ export default function Tuval({ ilk, onKaydet, durumYuksekligi = 0 }) {
     return () => clearTimeout(zamanlayici);
   }, [kutular, oklar]);
 
-  const alanaTikla = (x, y) => {
-    if (baglantiKaynak) {
+  // Web: Space ve Alt tuşlarını dinler. Metin alanına yazarken devreye girmez.
+  useEffect(() => {
+    if (!WEB) return;
+    const metinAlaninda = (e) =>
+      e.target?.tagName === "INPUT" || e.target?.tagName === "TEXTAREA";
+
+    const bas = (e) => {
+      if (metinAlaninda(e)) return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        bosluk.current = true;
+        setTus((t) => ({ ...t, bosluk: true }));
+      }
+      if (e.key === "Alt") {
+        e.preventDefault();
+        alt.current = true;
+        setTus((t) => ({ ...t, alt: true }));
+      }
+    };
+    const birak = (e) => {
+      if (e.code === "Space") {
+        bosluk.current = false;
+        setTus((t) => ({ ...t, bosluk: false }));
+      }
+      if (e.key === "Alt") {
+        alt.current = false;
+        setTus((t) => ({ ...t, alt: false }));
+      }
+    };
+    const sifirla = () => {
+      bosluk.current = false;
+      alt.current = false;
+      setTus({ bosluk: false, alt: false });
+    };
+
+    window.addEventListener("keydown", bas);
+    window.addEventListener("keyup", birak);
+    window.addEventListener("blur", sifirla);
+    return () => {
+      window.removeEventListener("keydown", bas);
+      window.removeEventListener("keyup", birak);
+      window.removeEventListener("blur", sifirla);
+    };
+  }, []);
+
+  // Web: Alt + tekerlek ile imlecin altına doğru yakınlaştırır
+  useEffect(() => {
+    if (!WEB) return;
+    const tekerlek = (e) => {
+      if (!e.altKey) return;
+      const kap = kapRef.current;
+      const r = kap?.getBoundingClientRect?.();
+      if (!r) return;
+      const x = e.clientX - r.left;
+      const y = e.clientY - r.top;
+      if (x < 0 || y < 0 || x > r.width || y > r.height) return;
+      e.preventDefault();
+      const v = vpRef.current;
+      const d = dunyaya({ x, y }, v);
+      const s = v.s * Math.exp(-e.deltaY * 0.0015);
+      setVp({ s, x: x - d.x * s, y: y - d.y * s });
+    };
+    window.addEventListener("wheel", tekerlek, { passive: false });
+    return () => window.removeEventListener("wheel", tekerlek);
+  }, []);
+
+  const onLayout = (e) => {
+    const { width, height } = e.nativeEvent.layout;
+    boyutRef.current = { w: width, h: height };
+    setBoyut({ w: width, h: height });
+    kapRef.current?.measure?.((_x, _y, _w, _h, px, py) => {
+      kapSayfa.current = { x: px, y: py };
+    });
+  };
+
+  const alanaTikla = (p) => {
+    const { baglantiKaynak: bk, secim: s } = guncel.current;
+    if (bk) {
       setBaglantiKaynak(null);
       return;
     }
-    if (secim) {
+    if (s) {
       setSecim(null);
       return;
     }
+    const d = dunyaya(p, vpRef.current);
     const id = uid();
     setKutular((o) => [
       ...o,
       {
         id,
-        x: sinirla(Math.round(x), KUTU_W / 2, CANVAS_W - KUTU_W / 2),
-        y: sinirla(Math.round(y), KUTU_H / 2, CANVAS_H - KUTU_H / 2),
+        x: sinirla(Math.round(d.x), KUTU_W / 2, CANVAS_W - KUTU_W / 2),
+        y: sinirla(Math.round(d.y), KUTU_H / 2, CANVAS_H - KUTU_H / 2),
         metin: "",
       },
     ]);
     setSecim({ tip: "kutu", id });
   };
 
-  alanCb.current = alanaTikla;
-
-  const alanPan = useRef(
+  // Tuvalin boş alanındaki tüm jestler: tıklama, basılı tutup kaydırma, iki parmak, Space/Alt
+  const alan = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
-      onPanResponderTerminationRequest: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: (e) => {
-        alanBaslangic.current = {
-          x: e.nativeEvent.locationX,
-          y: e.nativeEvent.locationY,
-        };
+        const { locationX, locationY } = e.nativeEvent;
+        basla.current = { x: locationX, y: locationY };
+        baslaVp.current = vpRef.current;
+        hareketEtti.current = false;
+        uzunBasildi.current = false;
+        pinch.current = null;
+        panModu.current = false;
+
+        if (!WEB) {
+          clearTimeout(basmaZamanlayici.current);
+          basmaZamanlayici.current = setTimeout(() => {
+            panModu.current = true;
+            uzunBasildi.current = true;
+            setSurukleniyor(true);
+          }, UZUN_BASMA);
+        }
       },
-      onPanResponderRelease: (_, g) => {
-        if (Math.abs(g.dx) + Math.abs(g.dy) > 6) return;
-        alanCb.current?.(alanBaslangic.current.x, alanBaslangic.current.y);
+      onPanResponderMove: (e, g) => {
+        const dokunmalar = e.nativeEvent.touches;
+
+        // İki parmak: yakınlaştırma ve birlikte kaydırma
+        if (dokunmalar && dokunmalar.length >= 2) {
+          clearTimeout(basmaZamanlayici.current);
+          const [a, b] = dokunmalar;
+          const mesafe = Math.hypot(a.pageX - b.pageX, a.pageY - b.pageY);
+          const merkez = {
+            x: (a.pageX + b.pageX) / 2 - kapSayfa.current.x,
+            y: (a.pageY + b.pageY) / 2 - kapSayfa.current.y,
+          };
+          if (!pinch.current) {
+            pinch.current = {
+              mesafe,
+              vp: vpRef.current,
+              dunya: dunyaya(merkez, vpRef.current),
+            };
+            hareketEtti.current = true;
+            return;
+          }
+          const s = pinch.current.vp.s * (mesafe / pinch.current.mesafe);
+          setVp({
+            s,
+            x: merkez.x - pinch.current.dunya.x * s,
+            y: merkez.y - pinch.current.dunya.y * s,
+          });
+          return;
+        }
+
+        if (Math.abs(g.dx) + Math.abs(g.dy) > 6) hareketEtti.current = true;
+        if (!hareketEtti.current) return;
+
+        // Web: Space basılıyken sürükleyince kaydır
+        if (WEB && bosluk.current) {
+          setSurukleniyor(true);
+          setVp({
+            ...baslaVp.current,
+            x: baslaVp.current.x + g.dx,
+            y: baslaVp.current.y + g.dy,
+          });
+          return;
+        }
+
+        // Mobil: basılı tutup sürükleyince kaydır
+        if (!WEB && panModu.current) {
+          setVp({
+            ...baslaVp.current,
+            x: baslaVp.current.x + g.dx,
+            y: baslaVp.current.y + g.dy,
+          });
+          return;
+        }
+
+        // Web: Alt basılıyken yukarı/aşağı sürükleyince yakınlaştır
+        if (WEB && alt.current) {
+          const d = dunyaya(basla.current, baslaVp.current);
+          const s = baslaVp.current.s * Math.exp(-g.dy * 0.004);
+          setVp({ s, x: basla.current.x - d.x * s, y: basla.current.y - d.y * s });
+        }
+      },
+      onPanResponderRelease: () => {
+        clearTimeout(basmaZamanlayici.current);
+        const tapMi =
+          !hareketEtti.current && !pinch.current && !uzunBasildi.current;
+        if (tapMi) alanaTikla(basla.current);
+        panModu.current = false;
+        pinch.current = null;
+        setSurukleniyor(false);
+      },
+      onPanResponderTerminate: () => {
+        clearTimeout(basmaZamanlayici.current);
+        panModu.current = false;
+        pinch.current = null;
+        setSurukleniyor(false);
       },
     })
   ).current;
 
-  const harita = Object.fromEntries(kutular.map((k) => [k.id, k]));
+  const yakinlastir = (carpan) => {
+    const v = vpRef.current;
+    const { w, h } = boyutRef.current;
+    const mx = w / 2;
+    const my = h / 2;
+    const d = dunyaya({ x: mx, y: my }, v);
+    const s = v.s * carpan;
+    setVp({ s, x: mx - d.x * s, y: my - d.y * s });
+  };
+
   const secilenKutu = secim?.tip === "kutu" ? kutular.find((k) => k.id === secim.id) : null;
   const secilenOk = secim?.tip === "ok" ? oklar.find((o) => o.id === secim.id) : null;
+
+  guncel.current = { secim, baglantiKaynak };
 
   const kutuSecimi = (id) => {
     if (baglantiKaynak && baglantiKaynak !== id) {
@@ -231,7 +456,24 @@ export default function Tuval({ ilk, onKaydet, durumYuksekligi = 0 }) {
     setSecim(null);
   };
 
-  // Alt barda gösterilecek içerik. Seçim yoksa ipucu, ok bağlama sırasında yönlendirme.
+  const ekranaCevir = (k) => ({ sx: vp.x + k.x * vp.s, sy: vp.y + k.y * vp.s });
+  const ekranHarita = Object.fromEntries(kutular.map((k) => [k.id, { ...k, ...ekranaCevir(k) }]));
+  const kutuGenislik = KUTU_W * vp.s;
+
+  const imlec = WEB
+    ? surukleniyor
+      ? "grabbing"
+      : tus.bosluk
+      ? "grab"
+      : tus.alt
+      ? "zoom-in"
+      : undefined
+    : undefined;
+
+  const ipucuMetni = WEB
+    ? "Yeni kutu: boş alana tıkla · Kaydır: Space basılı tut · Yakınlaştır: Alt + tekerlek"
+    : "Yeni kutu: boş alana dokun · Kaydır: basılı tutup sürükle · Yakınlaştır: iki parmak";
+
   const altBarIcerik = () => {
     if (baglantiKaynak) {
       return <Text style={styles.ipucu}>Bağlamak istediğin kutuya dokun</Text>;
@@ -271,7 +513,7 @@ export default function Tuval({ ilk, onKaydet, durumYuksekligi = 0 }) {
         </View>
       );
     }
-    return <Text style={styles.ipucu}>Yeni kutu için boş alana dokun</Text>;
+    return <Text style={styles.ipucu}>{ipucuMetni}</Text>;
   };
 
   return (
@@ -293,79 +535,93 @@ export default function Tuval({ ilk, onKaydet, durumYuksekligi = 0 }) {
         </Pressable>
       </View>
 
-      <View style={styles.tuvalKapsayici}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.yatay}>
-          <ScrollView showsVerticalScrollIndicator={false}>
-            <View
-              {...alanPan.panHandlers}
-              style={{
-                width: CANVAS_W,
-                height: CANVAS_H,
-                backgroundColor: theme.colors.tuvalZemin,
-              }}
-            >
-              <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-                <Svg width={CANVAS_W} height={CANVAS_H}>
-                  {oklar.map((ok) => {
-                    const a = harita[ok.from];
-                    const b = harita[ok.to];
-                    if (!a || !b) return null;
-                    const g = okNoktalari(a, b);
-                    const renk = secim?.id === ok.id ? theme.colors.vurgu : "#9CA3AF";
-                    return (
-                      <Svg key={ok.id}>
-                        <Line x1={g.x1} y1={g.y1} x2={g.x2} y2={g.y2} stroke={renk} strokeWidth={2} />
-                        <Polygon points={g.ucgen} fill={renk} />
-                      </Svg>
-                    );
-                  })}
+      <View
+        ref={kapRef}
+        onLayout={onLayout}
+        {...alan.panHandlers}
+        style={[styles.tuvalKapsayici, WEB && { cursor: imlec }]}
+      >
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          <Svg width={boyut.w} height={boyut.h}>
+            {oklar.map((ok) => {
+              const a = ekranHarita[ok.from];
+              const b = ekranHarita[ok.to];
+              if (!a || !b) return null;
+              const g = okNoktalari(a, b, kutuGenislik);
+              const renk = secim?.id === ok.id ? theme.colors.vurgu : "#9CA3AF";
+              return (
+                <Svg key={ok.id}>
+                  <Line x1={g.x1} y1={g.y1} x2={g.x2} y2={g.y2} stroke={renk} strokeWidth={2} />
+                  <Polygon points={g.ucgen} fill={renk} />
                 </Svg>
-              </View>
+              );
+            })}
+          </Svg>
+        </View>
 
-              {oklar.map((ok) => {
-                const a = harita[ok.from];
-                const b = harita[ok.to];
-                if (!a || !b) return null;
-                const g = okNoktalari(a, b);
-                const orta = { x: (g.x1 + g.x2) / 2, y: (g.y1 + g.y2) / 2 };
-                return (
-                  <Pressable
-                    key={ok.id}
-                    onPress={() => setSecim({ tip: "ok", id: ok.id })}
-                    style={[styles.okEtiket, { left: orta.x - 80, top: orta.y - 34 }]}
-                  >
-                    <Text
-                      style={[
-                        styles.okEtiketYazi,
-                        !ok.soru && styles.soluk,
-                        secim?.id === ok.id && styles.okEtiketSecili,
-                      ]}
-                      numberOfLines={1}
-                    >
-                      {ok.soru || "soru ekle"}
-                    </Text>
-                  </Pressable>
-                );
-              })}
+        {oklar.map((ok) => {
+          const a = ekranHarita[ok.from];
+          const b = ekranHarita[ok.to];
+          if (!a || !b) return null;
+          const g = okNoktalari(a, b, kutuGenislik);
+          const orta = { x: (g.x1 + g.x2) / 2, y: (g.y1 + g.y2) / 2 };
+          return (
+            <Pressable
+              key={ok.id}
+              onPress={() => setSecim({ tip: "ok", id: ok.id })}
+              style={[styles.okEtiket, { left: orta.x - 80, top: orta.y - 34 }]}
+            >
+              <Text
+                style={[
+                  styles.okEtiketYazi,
+                  !ok.soru && styles.soluk,
+                  secim?.id === ok.id && styles.okEtiketSecili,
+                ]}
+                numberOfLines={1}
+              >
+                {ok.soru || "soru ekle"}
+              </Text>
+            </Pressable>
+          );
+        })}
 
-              {kutular.map((k) => (
-                <Kutu
-                  key={k.id}
-                  kutu={k}
-                  secili={secim?.tip === "kutu" && secim.id === k.id}
-                  baglantiBekliyor={baglantiKaynak === k.id}
-                  onSecim={kutuSecimi}
-                  onHareket={kutuHareket}
-                  onBitti={() => {}}
-                />
-              ))}
-            </View>
-          </ScrollView>
-        </ScrollView>
+        {kutular.map((k) => (
+          <Kutu
+            key={k.id}
+            kutu={k}
+            ekran={ekranaCevir(k)}
+            olcek={vp.s}
+            secili={secim?.tip === "kutu" && secim.id === k.id}
+            baglantiBekliyor={baglantiKaynak === k.id}
+            kaydirmaModu={WEB && (tus.bosluk || tus.alt)}
+            onSecim={kutuSecimi}
+            onHareket={kutuHareket}
+          />
+        ))}
+
+        <View style={styles.olcekKontrol}>
+          <Pressable onPress={() => yakinlastir(0.8)} hitSlop={6} style={styles.olcekButon}>
+            <Text style={styles.olcekYazi}>−</Text>
+          </Pressable>
+          <Pressable onPress={() => setVp(BASLANGIC_VP)} hitSlop={6} style={styles.olcekButon}>
+            <Text style={styles.olcekYaziKucuk}>{Math.round(vp.s * 100)}%</Text>
+          </Pressable>
+          <Pressable onPress={() => yakinlastir(1.25)} hitSlop={6} style={styles.olcekButon}>
+            <Text style={styles.olcekYazi}>+</Text>
+          </Pressable>
+        </View>
       </View>
 
       <View style={styles.altBar}>{altBarIcerik()}</View>
     </View>
+  );
+}
+
+function Btn({ label, onPress, tehlike }) {
+  return (
+    <Pressable onPress={onPress} style={[styles.btn, tehlike && styles.btnTehlike]}>
+      <Text style={[styles.btnYazi, tehlike && styles.btnYaziTehlike]}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -398,12 +654,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: theme.colors.tuvalIzgara,
   },
-  yatay: { flex: 1 },
 
   kutu: {
     position: "absolute",
-    width: KUTU_W,
-    minHeight: KUTU_H,
     justifyContent: "center",
     backgroundColor: theme.colors.kart,
     borderRadius: 16,
@@ -421,7 +674,6 @@ const styles = StyleSheet.create({
   kutuBaglanti: { backgroundColor: theme.colors.ikincilYumusak },
   kutuMetin: {
     fontFamily: theme.fonts.yari,
-    fontSize: 15,
     color: theme.colors.ikincil,
     textAlign: "center",
   },
@@ -439,6 +691,22 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   okEtiketSecili: { color: theme.colors.vurgu },
+
+  olcekKontrol: {
+    position: "absolute",
+    right: theme.spacing.md,
+    bottom: theme.spacing.md,
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: theme.colors.kart,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: theme.colors.sinir,
+    overflow: "hidden",
+  },
+  olcekButon: { paddingVertical: 6, paddingHorizontal: 12 },
+  olcekYazi: { fontFamily: theme.fonts.kalin, fontSize: 18, color: theme.colors.ikincil },
+  olcekYaziKucuk: { fontFamily: theme.fonts.yari, fontSize: 12, color: theme.colors.metinSolgun },
 
   altBar: {
     marginTop: theme.spacing.md,
@@ -475,7 +743,7 @@ const styles = StyleSheet.create({
   barSil: { fontFamily: theme.fonts.yari, fontSize: 14, color: "#D9423A", paddingHorizontal: 6 },
   ipucu: {
     fontFamily: theme.fonts.normal,
-    fontSize: 14,
+    fontSize: 13,
     color: theme.colors.metinSolgun,
     textAlign: "center",
   },
