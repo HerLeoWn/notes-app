@@ -20,6 +20,7 @@ import SinavBildirimi, {
 } from "@/features/ana-ekran/components/SinavBildirimi";
 import { sinavBildirimi, aciliyet } from "@/features/dersler/utils";
 import { selamlama } from "@/features/ana-ekran/selamlama";
+import TekrarListesi from "@/features/ana-ekran/components/TekrarListesi";
 
 const oturumdaGosterilen = new Set();
 
@@ -36,6 +37,7 @@ export default function AnaEkran() {
   const [hareketler, setHareketler] = useState([]);
   const [sinavlar, setSinavlar] = useState([]);
   const [uyari, setUyari] = useState("");
+  const [tekrarlar, setTekrarlar] = useState([]);
 
   const bildirim = useMemo(() => sinavBildirimi(sinavlar), [sinavlar]);
 
@@ -45,17 +47,19 @@ export default function AnaEkran() {
 
   const yenile = useCallback(async () => {
     try {
-      const [n, g, h, d] = await Promise.all([
-        api.notlar(),
-        api.gorevler(),
-        api.hareketler(),
-        api.dersler(),
-      ]);
-      setNotlar(n);
-      setGorevler(g);
-      setHareketler(h);
-      setSinavlar(d.sinavlar);
-      setUyari("");
+      const [n, g, h, d, t] = await Promise.all([
+          api.notlar(),
+          api.gorevler(),
+          api.hareketler(),
+          api.dersler(),
+          api.tekrarlar(),
+        ]);
+        setNotlar(n);
+        setGorevler(g);
+        setHareketler(h);
+        setSinavlar(d.sinavlar);
+        setTekrarlar(t);
+        setUyari("");
     } catch (e) {
       setUyari(e.message);
     }
@@ -125,6 +129,16 @@ export default function AnaEkran() {
     yenile();
   };
 
+  const tekrarTamam = async (id) => {
+  try {
+    await api.tekrarTamam(id, true);
+    toast("Tekrar tamamlandı");
+  } catch (e) {
+    toast(e.message, "hata");
+  }
+    yenile();
+  };
+
   const hareketSil = async (id) => {
     try {
       await api.hareketSil(id);
@@ -165,6 +179,10 @@ export default function AnaEkran() {
       {ilerleme.toplam > 0 && <IlerlemeCubugu tamam={ilerleme.tamam} toplam={ilerleme.toplam} />}
 
       <SinavGeriSayim sinavlar={sinavlar} />
+      <View style={styles.bolum}>
+        <Text style={theme.type.altBaslik}>Bugünkü tekrarlar</Text>
+        <TekrarListesi tekrarlar={tekrarlar} onTamam={tekrarTamam} />
+      </View>
 
       <View style={styles.bolum}>
         <Text style={theme.type.altBaslik}>Bugünkü görevler</Text>

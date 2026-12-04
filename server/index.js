@@ -8,6 +8,7 @@ import notlarRouter from "./routes/notlar.js";
 import hareketlerRouter from "./routes/hareketler.js";
 import gorevlerRouter from "./routes/gorevler.js";
 import dersRouter from "./routes/dersler.js";
+import tekrarlarRouter from "./routes/tekrarlar.js";
 
 const app = express();
 const port = Number(process.env.PORT) || 3001;
@@ -48,6 +49,7 @@ app.use("/api/notlar", notlarRouter);
 app.use("/api/hareketler", hareketlerRouter);
 app.use("/api/gorevler", gorevlerRouter);
 app.use("/api/dersler", dersRouter);
+app.use("/api/tekrarlar", tekrarlarRouter);
 
 app.use((err, _req, res, _next) => {
   console.error("Sunucu hatası:", err);

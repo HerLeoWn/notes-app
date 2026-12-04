@@ -75,4 +75,6 @@ export const api = {
   hareketSil: (id) => istek(`/hareketler/${id}`, "DELETE"),
   hareketleriTemizle: () => istek("/hareketler", "DELETE"),
   tuvalKaydet: (id, veri) => istek(`/notlar/${id}/tuval`, "PUT", veri),
+  tekrarlar: () => istek("/tekrarlar"),
+  tekrarTamam: (id, tamamlandi) => istek(`/tekrarlar/${id}`, "PATCH", { tamamlandi }),
 };

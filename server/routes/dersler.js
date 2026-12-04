@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { sorgu } from "../db.js";
+import { bugunTarih, gunEkle } from "../lib/tarih.js";
 
 const router = Router();
 
@@ -164,18 +165,39 @@ router.post("/konu", async (req, res) => {
 });
 
 router.patch("/konu/:id", async (req, res) => {
+  const konuId = req.params.id;
   const ad = req.body?.ad ? String(req.body.ad).trim() : null;
   const tamamlandi = typeof req.body?.tamamlandi === "boolean" ? req.body.tamamlandi : null;
+
+  const konu = await sorgu("SELECT id FROM konular WHERE id = $1 AND kullanici_id = $2", [
+    konuId,
+    req.kullaniciId,
+  ]);
+  if (!konu.rowCount) return res.status(404).json({ hata: "Konu bulunamadı" });
 
   await sorgu(
     `UPDATE konular
      SET ad = COALESCE($1, ad), tamamlandi = COALESCE($2, tamamlandi)
      WHERE id = $3 AND kullanici_id = $4`,
-    [ad, tamamlandi, req.params.id, req.kullaniciId]
+    [ad, tamamlandi, konuId, req.kullaniciId]
   );
+
+  // Tamamlanınca 1, 3 ve 7 gün sonrası için tekrar planla. Geri alınınca planı sil.
+  if (tamamlandi !== null) {
+    await sorgu("DELETE FROM tekrarlar WHERE konu_id = $1", [konuId]);
+    if (tamamlandi) {
+      const bugun = bugunTarih();
+      for (const n of [1, 3, 7]) {
+        await sorgu(
+          "INSERT INTO tekrarlar (kullanici_id, konu_id, hedef_tarih) VALUES ($1, $2, $3)",
+          [req.kullaniciId, konuId, gunEkle(bugun, n)]
+        );
+      }
+    }
+  }
+
   res.json({ ok: true });
 });
-
 router.delete("/konu/:id", async (req, res) => {
   await sorgu("DELETE FROM konular WHERE id = $1 AND kullanici_id = $2", [req.params.id, req.kullaniciId]);
   res.status(204).end();
