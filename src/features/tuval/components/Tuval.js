@@ -4,15 +4,17 @@ import Svg, { Line, Polygon } from "react-native-svg";
 import { theme } from "@/theme";
 
 const KAYIT_GECIKME = 700;
-const KUTU_W = 170;
-const KUTU_H = 64;
-const CANVAS_W = 1600;
-const CANVAS_H = 1000;
-const MIN_OLCEK = 0.4;
-const MAX_OLCEK = 2.5;
+const KUTU_W = 240;
+const KUTU_H = 84;
+const MIN_OLCEK = 0.3;
+const MAX_OLCEK = 3;
 const WEB = Platform.OS === "web";
-const BASLANGIC_VP = { x: 40, y: 40, s: 1 };
-const OK_ETIKET_W = 160;
+const BASLANGIC_VP = { x: 60, y: 60, s: 1 };
+const OK_ETIKET_W = 170;
+const KARAKTER_SATIR = 24;
+const SATIR_YUK = 22;
+
+const GIRDI_TEMIZ = WEB ? { outlineStyle: "none", borderWidth: 0 } : { borderWidth: 0 };
 
 const IPUCU = WEB
   ? "Boş alana tıkla: yeni kutu · Alt + tekerlek: yakınlaştır"
@@ -21,17 +23,38 @@ const IPUCU = WEB
 const uid = () => Math.random().toString(36).slice(2, 10);
 const sinirla = (v, min, max) => Math.max(min, Math.min(max, v));
 const dunyaya = (p, v) => ({ x: (p.x - v.x) / v.s, y: (p.y - v.y) / v.s });
-const ekranda = (k, v) => ({ x: v.x + k.x * v.s, y: v.y + k.y * v.s });
 
-// Girdi alanlarında tarayıcının siyah odak çerçevesini kaldırır
-const GIRDI_TEMIZ = { outlineStyle: "none", borderWidth: 0 };
+// Metin uzadıkça kutu da uzar. Hem çizim hem dokunma bu değeri kullanır.
+const kutuYuk = (k) =>
+  Math.max(KUTU_H, 36 + Math.ceil((k.metin?.length || 0) / KARAKTER_SATIR) * SATIR_YUK);
 
-function okNoktalari(a, b, genislik) {
-  const yarim = genislik / 2;
-  const x1 = a.x + yarim;
-  const y1 = a.y;
-  const x2 = b.x - yarim;
-  const y2 = b.y;
+// Kutunun ekrandaki merkezi ve boyutu
+const kutuEkranRect = (k, V) => ({
+  x: V.x + k.x * V.s,
+  y: V.y + k.y * V.s,
+  w: KUTU_W * V.s,
+  h: kutuYuk(k) * V.s,
+});
+
+// İki kutu arasındaki ok, kutuların birbirine bakan kenarından çıkar.
+// Yatay mesafe baskınsa sağ/sol kenar, dikey baskınsa üst/alt kenar kullanılır.
+function okNoktalari(a, b) {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  let x1, y1, x2, y2;
+  if (Math.abs(dx) >= Math.abs(dy)) {
+    const yon = dx >= 0 ? 1 : -1;
+    x1 = a.x + (yon * a.w) / 2;
+    y1 = a.y;
+    x2 = b.x - (yon * b.w) / 2;
+    y2 = b.y;
+  } else {
+    const yon = dy >= 0 ? 1 : -1;
+    x1 = a.x;
+    y1 = a.y + (yon * a.h) / 2;
+    x2 = b.x;
+    y2 = b.y - (yon * b.h) / 2;
+  }
   const aci = Math.atan2(y2 - y1, x2 - x1);
   const u = 11;
   const sol = [x2 - u * Math.cos(aci - 0.42), y2 - u * Math.sin(aci - 0.42)];
@@ -45,18 +68,22 @@ function okNoktalari(a, b, genislik) {
   };
 }
 
-// Kutu yalnızca görüntüdür. Dokunmaları tuval yönetir, düzenlenirken yazı alanı açılır.
-function Kutu({ kutu, ekran, olcek, secili, baglantiBekliyor, duzenleniyor, taslak, onTaslak }) {
-  const w = KUTU_W * olcek;
-  const h = KUTU_H * olcek;
-  const yazi = sinirla(15 * olcek, 11, 18);
-
+function Kutu({ kutu, r, olcek, secili, baglantiBekliyor, duzenleniyor, taslak, onTaslak }) {
+  const yazi = sinirla(16 * olcek, 11, 22);
   return (
     <View
       pointerEvents={duzenleniyor ? "auto" : "none"}
       style={[
         styles.kutu,
-        { left: ekran.x - w / 2, top: ekran.y - h / 2, width: w, minHeight: h },
+        {
+          left: r.x - r.w / 2,
+          top: r.y - r.h / 2,
+          width: r.w,
+          minHeight: r.h,
+          paddingHorizontal: 14 * olcek,
+          paddingVertical: 10 * olcek,
+          borderRadius: 18 * olcek,
+        },
         secili && styles.kutuSecili,
         baglantiBekliyor && styles.kutuBaglanti,
       ]}
@@ -66,6 +93,8 @@ function Kutu({ kutu, ekran, olcek, secili, baglantiBekliyor, duzenleniyor, tasl
           value={taslak}
           onChangeText={onTaslak}
           autoFocus
+          multiline
+          scrollEnabled={false}
           placeholder="Yaz…"
           placeholderTextColor={theme.colors.metinSolgun}
           selectionColor={theme.colors.vurgu}
@@ -75,7 +104,6 @@ function Kutu({ kutu, ekran, olcek, secili, baglantiBekliyor, duzenleniyor, tasl
       ) : (
         <Text
           selectable={false}
-          numberOfLines={3}
           style={[styles.kutuMetin, { fontSize: yazi }, !kutu.metin && styles.soluk]}
         >
           {kutu.metin || "Yazmak için dokun"}
@@ -90,7 +118,7 @@ export default function Tuval({ ilk, onDegisti }) {
   const [oklar, setOklar] = useState(ilk?.oklar ?? []);
   const [secim, setSecim] = useState(null);
   const [baglanti, setBaglanti] = useState(null);
-  const [duzenle, setDuzenle] = useState(null); // { tip: "kutu" | "ok", id }
+  const [duzenle, setDuzenle] = useState(null);
   const [taslak, setTaslak] = useState("");
   const [vp, setVpState] = useState(BASLANGIC_VP);
   const [boyut, setBoyut] = useState({ w: 0, h: 0 });
@@ -106,7 +134,6 @@ export default function Tuval({ ilk, onDegisti }) {
   const bosluk = useRef(false);
   const alt = useRef(false);
 
-  // Olay yöneticileri her çizimde güncel veriyi görsün diye ref'lerde tutulur
   const durumRef = useRef({});
   durumRef.current = { kutular, oklar, secim, baglanti, duzenle, taslak };
   const gesturRef = useRef({});
@@ -119,25 +146,13 @@ export default function Tuval({ ilk, onDegisti }) {
     onDegisti?.({ kutular, oklar });
   }, [kutular, oklar]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const vpSinirla = (v) => {
-    const s = sinirla(v.s, MIN_OLCEK, MAX_OLCEK);
-    const { w, h } = boyutRef.current;
-    const minX = w - CANVAS_W * s - 120;
-    const minY = h - CANVAS_H * s - 120;
-    return {
-      s,
-      x: Math.min(120, Math.max(minX, v.x)),
-      y: Math.min(120, Math.max(minY, v.y)),
-    };
-  };
-
+  // Yalnızca yakınlaştırma sınırlanır. Konum için sınır yok, alan sonsuz.
   const setVp = (v) => {
-    const c = vpSinirla(v);
+    const c = { s: sinirla(v.s, MIN_OLCEK, MAX_OLCEK), x: v.x, y: v.y };
     vpRef.current = c;
     setVpState(c);
   };
 
-  // Web: Space ve Alt tuşları. Yazı yazarken devre dışı kalır.
   useEffect(() => {
     if (!WEB) return;
     const metinAlaninda = (e) =>
@@ -182,7 +197,6 @@ export default function Tuval({ ilk, onDegisti }) {
     };
   }, []);
 
-  // Web: Alt + tekerlek, imlecin altına doğru yakınlaştırır
   useEffect(() => {
     if (!WEB) return;
     const tekerlek = (e) => {
@@ -211,13 +225,11 @@ export default function Tuval({ ilk, onDegisti }) {
     });
   };
 
-  // Ekran dokunuşunu tuvalin içindeki koordinata çevirir
   const yerelNokta = (e) => ({
     x: e.nativeEvent.pageX - kapSayfa.current.x,
     y: e.nativeEvent.pageY - kapSayfa.current.y,
   });
 
-  // Düzenleme yardımcıları
   const kayitliMetin = (tip, id) => {
     const d = durumRef.current;
     if (tip === "kutu") return d.kutular.find((k) => k.id === id)?.metin ?? "";
@@ -240,26 +252,6 @@ export default function Tuval({ ilk, onDegisti }) {
     setTaslak("");
   };
 
-  const kabul = () => {
-    if (!duzenle) return;
-    const t = taslak.trim();
-    if (duzenle.tip === "kutu") {
-      setKutular((o) => o.map((k) => (k.id === duzenle.id ? { ...k, metin: t } : k)));
-    } else {
-      setOklar((o) => o.map((x) => (x.id === duzenle.id ? { ...x, soru: t } : x)));
-    }
-    duzenlemeKapat();
-  };
-
-  const reddet = () => {
-    if (duzenle?.tip === "kutu") {
-      const k = kutular.find((x) => x.id === duzenle.id);
-      // Hiç yazılmamış yeni kutu geri alınır
-      if (k && !k.metin) kutuSil(k.id);
-    }
-    duzenlemeKapat();
-  };
-
   const kutuSil = (id) => {
     setKutular((o) => o.filter((k) => k.id !== id));
     setOklar((o) => o.filter((x) => x.from !== id && x.to !== id));
@@ -273,20 +265,28 @@ export default function Tuval({ ilk, onDegisti }) {
     if (durumRef.current.duzenle?.id === id) duzenlemeKapat();
   };
 
-  const kutuHareket = (id, x, y) =>
-    setKutular((o) =>
-      o.map((k) =>
-        k.id === id
-          ? {
-              ...k,
-              x: sinirla(x, KUTU_W / 2, CANVAS_W - KUTU_W / 2),
-              y: sinirla(y, KUTU_H / 2, CANVAS_H - KUTU_H / 2),
-            }
-          : k
-      )
-    );
+  const kabul = () => {
+    if (!duzenle) return;
+    const t = taslak.trim();
+    if (duzenle.tip === "kutu") {
+      setKutular((o) => o.map((k) => (k.id === duzenle.id ? { ...k, metin: t } : k)));
+    } else {
+      setOklar((o) => o.map((x) => (x.id === duzenle.id ? { ...x, soru: t } : x)));
+    }
+    duzenlemeKapat();
+  };
 
-  // Dokunma sonuçları
+  const reddet = () => {
+    if (duzenle?.tip === "kutu") {
+      const k = durumRef.current.kutular.find((x) => x.id === duzenle.id);
+      if (k && !k.metin) kutuSil(k.id);
+    }
+    duzenlemeKapat();
+  };
+
+  const kutuHareket = (id, x, y) =>
+    setKutular((o) => o.map((k) => (k.id === id ? { ...k, x, y } : k)));
+
   const kutuDokun = (id) => {
     if (degisiklikVar()) return;
     const { baglanti: bk, duzenle: d, oklar: O } = durumRef.current;
@@ -328,38 +328,28 @@ export default function Tuval({ ilk, onDegisti }) {
       setSecim(null);
       return;
     }
-    const v = vpRef.current;
-    const dn = dunyaya(p, v);
+    const dn = dunyaya(p, vpRef.current);
     const id = uid();
-    setKutular((o) => [
-      ...o,
-      {
-        id,
-        x: sinirla(Math.round(dn.x), KUTU_W / 2, CANVAS_W - KUTU_W / 2),
-        y: sinirla(Math.round(dn.y), KUTU_H / 2, CANVAS_H - KUTU_H / 2),
-        metin: "",
-      },
-    ]);
+    setKutular((o) => [...o, { id, x: Math.round(dn.x), y: Math.round(dn.y), metin: "" }]);
     duzenlemeyeAc("kutu", id);
   };
 
-  // Tüm jestler tek yerden: önce neye dokunulduğu bulunur, sonra hareket yönetilir
+  // Tüm jestler tek yerden. Önce neye dokunulduğu bulunur, sonra hareket yönetilir.
   const basla = (e) => {
     const { kutular: K, oklar: O } = durumRef.current;
     const V = vpRef.current;
     const p = yerelNokta(e);
-    let hedef = { tip: "tuval" };
     const modKaydir = WEB && bosluk.current;
     const modYakinlas = WEB && alt.current && !bosluk.current;
+    let hedef = { tip: "tuval" };
 
     if (!modKaydir && !modYakinlas) {
       for (const ok of [...O].reverse()) {
         const a = K.find((k) => k.id === ok.from);
         const b = K.find((k) => k.id === ok.to);
         if (!a || !b) continue;
-        const na = ekranda(a, V);
-        const nb = ekranda(b, V);
-        const orta = { x: (na.x + nb.x) / 2, y: (na.y + nb.y) / 2 };
+        const g = okNoktalari(kutuEkranRect(a, V), kutuEkranRect(b, V));
+        const orta = { x: (g.x1 + g.x2) / 2, y: (g.y1 + g.y2) / 2 };
         if (Math.abs(p.x - orta.x) <= OK_ETIKET_W / 2 + 10 && Math.abs(p.y - orta.y) <= 20) {
           hedef = { tip: "ok", id: ok.id };
           break;
@@ -367,11 +357,8 @@ export default function Tuval({ ilk, onDegisti }) {
       }
       if (hedef.tip === "tuval") {
         for (const k of [...K].reverse()) {
-          const n = ekranda(k, V);
-          if (
-            Math.abs(p.x - n.x) <= (KUTU_W * V.s) / 2 &&
-            Math.abs(p.y - n.y) <= Math.max(KUTU_H * V.s, 40) / 2
-          ) {
+          const r = kutuEkranRect(k, V);
+          if (Math.abs(p.x - r.x) <= r.w / 2 && Math.abs(p.y - r.y) <= r.h / 2) {
             hedef = { tip: "kutu", id: k.id, kx: k.x, ky: k.y };
             break;
           }
@@ -400,11 +387,7 @@ export default function Tuval({ ilk, onDegisti }) {
         return;
       }
       const s = j.pinch.vp.s * (mesafe / j.pinch.mesafe);
-      setVp({
-        s,
-        x: merkez.x - j.pinch.dunya.x * s,
-        y: merkez.y - j.pinch.dunya.y * s,
-      });
+      setVp({ s, x: merkez.x - j.pinch.dunya.x * s, y: merkez.y - j.pinch.dunya.y * s });
       return;
     }
 
@@ -420,7 +403,7 @@ export default function Tuval({ ilk, onDegisti }) {
 
     if (j.modKaydir || j.hedef.tip === "tuval") {
       setSurukleniyor(true);
-      setVp({ ...j.vp0, x: j.vp0.x + g.dx, y: j.vp0.y + g.dy });
+      setVp({ s: j.vp0.s, x: j.vp0.x + g.dx, y: j.vp0.y + g.dy });
       return;
     }
 
@@ -436,7 +419,6 @@ export default function Tuval({ ilk, onDegisti }) {
     jest.current = null;
     setSurukleniyor(false);
     if (!j || j.moved || j.pinch) return;
-
     const h = j.hedef;
     if (h.tip === "kutu") kutuDokun(h.id);
     else if (h.tip === "ok") okDokun(h.id);
@@ -468,11 +450,8 @@ export default function Tuval({ ilk, onDegisti }) {
     setVp({ s, x: w / 2 - d.x * s, y: h / 2 - d.y * s });
   };
 
-  // Çizim
-  const ekranHarita = Object.fromEntries(kutular.map((k) => [k.id, ekranda(k, vp)]));
-  const kutuGenislik = KUTU_W * vp.s;
-  const secKutu =
-    !duzenle && secim?.tip === "kutu" ? kutular.find((k) => k.id === secim.id) : null;
+  const ekranHarita = Object.fromEntries(kutular.map((k) => [k.id, kutuEkranRect(k, vp)]));
+  const secKutu = !duzenle && secim?.tip === "kutu" ? kutular.find((k) => k.id === secim.id) : null;
   const secOk = !duzenle && secim?.tip === "ok" ? oklar.find((o) => o.id === secim.id) : null;
 
   const imlec = WEB
@@ -485,12 +464,11 @@ export default function Tuval({ ilk, onDegisti }) {
       : undefined
     : undefined;
 
-  // Kabul / reddet düğmelerinin konumu
   let kabulKonum = null;
   if (duzenle && degisiklikVar()) {
     if (duzenle.tip === "kutu") {
-      const n = ekranHarita[duzenle.id];
-      if (n) kabulKonum = { x: n.x, y: n.y + (KUTU_H * vp.s) / 2 + 10 };
+      const r = ekranHarita[duzenle.id];
+      if (r) kabulKonum = { x: r.x, y: r.y + r.h / 2 + 10 };
     } else {
       const ok = oklar.find((o) => o.id === duzenle.id);
       const a = ok && ekranHarita[ok.from];
@@ -529,14 +507,19 @@ export default function Tuval({ ilk, onDegisti }) {
 
   return (
     <View style={styles.kok}>
-      <View ref={kapRef} onLayout={onLayout} {...alan.panHandlers} style={[styles.tuvalKapsayici, WEB && { cursor: imlec }]}>
+      <View
+        ref={kapRef}
+        onLayout={onLayout}
+        {...alan.panHandlers}
+        style={[styles.tuvalKapsayici, WEB && { cursor: imlec }]}
+      >
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
           <Svg width={boyut.w} height={boyut.h}>
             {oklar.map((ok) => {
               const a = ekranHarita[ok.from];
               const b = ekranHarita[ok.to];
               if (!a || !b) return null;
-              const g = okNoktalari(a, b, kutuGenislik);
+              const g = okNoktalari(a, b);
               const renk = secim?.id === ok.id ? theme.colors.vurgu : "#9CA3AF";
               return (
                 <Svg key={ok.id}>
@@ -552,7 +535,8 @@ export default function Tuval({ ilk, onDegisti }) {
           const a = ekranHarita[ok.from];
           const b = ekranHarita[ok.to];
           if (!a || !b) return null;
-          const orta = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+          const g = okNoktalari(a, b);
+          const orta = { x: (g.x1 + g.x2) / 2, y: (g.y1 + g.y2) / 2 };
           const duzenleniyor = duzenle?.tip === "ok" && duzenle.id === ok.id;
           return (
             <View
@@ -573,7 +557,7 @@ export default function Tuval({ ilk, onDegisti }) {
                 />
               ) : (
                 <Text
-                  numberOfLines={1}
+                  numberOfLines={2}
                   style={[
                     styles.okEtiketYazi,
                     !ok.soru && styles.soluk,
@@ -591,7 +575,7 @@ export default function Tuval({ ilk, onDegisti }) {
           <Kutu
             key={k.id}
             kutu={k}
-            ekran={ekranHarita[k.id]}
+            r={ekranHarita[k.id]}
             olcek={vp.s}
             secili={secim?.tip === "kutu" && secim.id === k.id}
             baglantiBekliyor={baglanti === k.id}
@@ -650,11 +634,8 @@ const styles = StyleSheet.create({
     position: "absolute",
     justifyContent: "center",
     backgroundColor: theme.colors.kart,
-    borderRadius: 16,
     borderWidth: 1.5,
     borderColor: theme.colors.tuvalIzgara,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
     shadowColor: theme.colors.ikincil,
     shadowOpacity: 0.12,
     shadowRadius: 10,
@@ -663,33 +644,39 @@ const styles = StyleSheet.create({
   },
   kutuSecili: { borderColor: theme.colors.vurgu, borderWidth: 2 },
   kutuBaglanti: { backgroundColor: theme.colors.ikincilYumusak },
-  kutuMetin: { fontFamily: theme.fonts.yari, color: theme.colors.ikincil, textAlign: "center" },
-  kutuGirdi: {
-    fontFamily: theme.fonts.yari,
+  kutuMetin: {
+    fontFamily: theme.fonts.normal,
+    lineHeight: 24,
     color: theme.colors.ikincil,
-    textAlign: "center",
-    paddingVertical: 0,
+    textAlign: "left",
+  },
+  kutuGirdi: {
+    fontFamily: theme.fonts.normal,
+    lineHeight: 24,
+    color: theme.colors.ikincil,
+    textAlign: "left",
+    padding: 0,
     backgroundColor: "transparent",
     width: "100%",
   },
-  soluk: { color: theme.colors.metinSolgun, fontFamily: theme.fonts.normal },
+  soluk: { color: theme.colors.metinSolgun },
 
   okEtiket: {
     position: "absolute",
     width: OK_ETIKET_W,
-    height: 32,
     alignItems: "center",
     justifyContent: "center",
   },
   okEtiketYazi: {
     fontFamily: theme.fonts.yari,
-    fontSize: 12,
+    fontSize: 13,
     color: theme.colors.ikincil,
     backgroundColor: theme.colors.tuvalZemin,
     paddingHorizontal: 8,
-    paddingVertical: 2,
+    paddingVertical: 3,
     borderRadius: 8,
     overflow: "hidden",
+    textAlign: "center",
   },
   okEtiketSecili: { color: theme.colors.vurgu },
   okGirdi: {

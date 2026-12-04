@@ -3,13 +3,20 @@ import { api } from "@/services/api";
 import { useToast } from "@/shared/toast/ToastContext";
 import { durumHesapla } from "./pomodoro";
 
-const BOS = { oda: null, katilimcilar: [], benimKatildim: false, kisisel: null, bekleyenPanel: null };
+const BOS = {
+  oda: null,
+  katilimcilar: [],
+  benimKatildim: false,
+  kisisel: null,
+  bekleyenPanel: null,
+};
 
 export function useCalisma(benimId) {
   const toast = useToast();
   const [durum, setDurum] = useState(BOS);
   const [panelOdaId, setPanelOdaId] = useState(null);
   const [simdi, setSimdi] = useState(Date.now());
+  const [molaKapali, setMolaKapali] = useState(null);
   const onceki = useRef(BOS);
   const ilk = useRef(true);
   const fazRef = useRef(null);
@@ -57,23 +64,44 @@ export function useCalisma(benimId) {
 
   const benimBitirdi = !!durum.katilimcilar.find((k) => k.kullanici_id === benimId)?.bitirdi;
 
-  // Ortak oda içinde ders ve mola geçişi toast'u
+  // Hangi zamanlayıcının takip edileceği. Ortak odada katılıp bitirmediysen ya da kişisel çalışmadaysan.
+  let kaynak = null;
+  if (durum.oda && durum.benimKatildim && !benimBitirdi) {
+    kaynak = { anahtar: `oda:${durum.oda.id}`, baslangic: durum.oda.baslangic };
+  } else if (durum.kisisel) {
+    kaynak = { anahtar: `kisisel:${durum.kisisel.id}`, baslangic: durum.kisisel.baslangic };
+  }
+  const kaynakAnahtar = kaynak?.anahtar ?? null;
+  const kaynakBaslangic = kaynak?.baslangic ?? null;
+
+  // Ders ve mola geçişlerinde bildirim. Ortak odada herkes aynı başlangıçtan hesaplar, herkes aynı anda uyarılır.
   useEffect(() => {
-    if (!durum.oda || !durum.benimKatildim || benimBitirdi) {
+    if (!kaynakAnahtar) {
       fazRef.current = null;
       return;
     }
-    const f = durumHesapla(durum.oda.baslangic, simdi);
-    const anahtar = `${durum.oda.id}:${f.faz}`;
+    const f = durumHesapla(kaynakBaslangic, simdi);
+    const anahtar = `${kaynakAnahtar}:${f.faz}`;
     if (fazRef.current === null) {
       fazRef.current = anahtar;
       return;
     }
     if (fazRef.current !== anahtar) {
       fazRef.current = anahtar;
-      toast(f.mola ? "Mola zamanı, 5 dakika" : "Ders zamanı, 25 dakika");
+      toast(f.mola ? "Ders bitti. 5 dakika mola zamanı." : "Mola bitti. 25 dakika ders zamanı.");
     }
-  }, [simdi, durum, benimBitirdi, toast]);
+  }, [simdi, kaynakAnahtar, kaynakBaslangic, toast]);
+
+  // Mola perdesi: yalnızca mola fazındayken ve kullanıcı kapatmadıysa görünür
+  let molaVeri = null;
+  if (kaynakAnahtar) {
+    const f = durumHesapla(kaynakBaslangic, simdi);
+    const anahtar = `${kaynakAnahtar}:${f.faz}`;
+    if (f.mola && molaKapali !== anahtar) {
+      molaVeri = { kalan: f.kalan, anahtar };
+    }
+  }
+  const molaKapat = () => setMolaKapali(molaVeri?.anahtar ?? null);
 
   const baslat = async () => {
     try {
@@ -122,5 +150,16 @@ export function useCalisma(benimId) {
     yenile();
   };
 
-  return { durum, benimBitirdi, panelOdaId, baslat, katil, bitir, kisiselBaslat, panelKapat };
+  return {
+    durum,
+    benimBitirdi,
+    panelOdaId,
+    molaVeri,
+    molaKapat,
+    baslat,
+    katil,
+    bitir,
+    kisiselBaslat,
+    panelKapat,
+  };
 }

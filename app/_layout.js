@@ -14,6 +14,7 @@ import { ToastProvider } from "@/shared/toast/ToastContext";
 import { CalismaProvider, useCalismaCtx } from "@/features/calisma/CalismaContext";
 import UstMenu from "@/shared/components/UstMenu";
 import OzetPaneli from "@/features/calisma/components/OzetPaneli";
+import MolaPerdesi from "@/features/calisma/components/MolaPerdesi";
 import { pushKaydet } from "@/shared/push/pushKaydet";
 
 function Yukleniyor() {
@@ -36,7 +37,6 @@ function Kabuk() {
     if (kullanici && girisEkrani) router.replace("/");
   }, [kullanici, yukleniyor, ilkSegment]);
 
-  // Giriş yapılınca bildirim adresi kaydedilir (yalnızca geliştirme/önizleme derlemesinde çalışır)
   useEffect(() => {
     if (kullanici) pushKaydet().catch(() => {});
   }, [kullanici?.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -51,6 +51,9 @@ function Kabuk() {
       </View>
       {kullanici && calisma?.panelOdaId && (
         <OzetPaneli odaId={calisma.panelOdaId} onKapat={calisma.panelKapat} />
+      )}
+      {kullanici && calisma?.molaVeri && (
+        <MolaPerdesi kalan={calisma.molaVeri.kalan} onKapat={calisma.molaKapat} />
       )}
     </View>
   );
