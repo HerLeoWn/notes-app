@@ -19,8 +19,8 @@ const SATIR_YUK = 22;
 const GIRDI_TEMIZ = WEB ? { outlineStyle: "none", borderWidth: 0 } : { borderWidth: 0 };
 
 const IPUCU = WEB
-  ? "Boş alana tıkla: yeni kutu · Alt + tekerlek: yakınlaştır"
-  : "Boş alana dokun: yeni kutu · İki parmak: yakınlaştır";
+  ? "Boş alana tıkla: yeni kutu · Alt + tekerlek: yakınlaştır · Seçili kutuya tekrar tık: seçenekler"
+  : "Boş alana dokun: yeni kutu · İki parmak: yakınlaştır · Seçili kutuya tekrar dokun: seçenekler";
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 const sinirla = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -120,6 +120,7 @@ function lerp(a, b, t) {
 
 function Kutu({ kutu, r, olcek, secili, baglantiBekliyor, duzenleniyor, taslak, onTaslak, colors }) {
   const yazi = sinirla(16 * olcek, 11, 22);
+  const koseler = theme.radius.tuvalKutu * olcek;
   return (
     <View
       pointerEvents={duzenleniyor ? "auto" : "none"}
@@ -132,13 +133,13 @@ function Kutu({ kutu, r, olcek, secili, baglantiBekliyor, duzenleniyor, taslak, 
           minHeight: r.h,
           paddingHorizontal: 14 * olcek,
           paddingVertical: 10 * olcek,
-          borderRadius: 16 * olcek,
+          borderRadius: koseler,
           backgroundColor: colors.tuvalKutu,
           borderWidth: 1,
           borderColor: colors.tuvalKenar,
-          shadowColor: "#000",
-          shadowOpacity: 0.08,
-          shadowRadius: 12,
+          shadowColor: "#1E1D1B",
+          shadowOpacity: 0.06,
+          shadowRadius: 14,
           shadowOffset: { width: 0, height: 4 },
           elevation: 2,
         },
@@ -146,8 +147,8 @@ function Kutu({ kutu, r, olcek, secili, baglantiBekliyor, duzenleniyor, taslak, 
           borderWidth: 2,
           borderColor: colors.tuvalKenarSecili,
           shadowColor: colors.tuvalVurgu,
-          shadowOpacity: 0.15,
-          shadowRadius: 16,
+          shadowOpacity: 0.12,
+          shadowRadius: 18,
           shadowOffset: { width: 0, height: 6 },
           elevation: 4,
         },
@@ -197,6 +198,8 @@ export default function Tuval({ ilk, onDegisti }) {
   const [boyut, setBoyut] = useState({ w: 0, h: 0 });
   const [tus, setTus] = useState({ bosluk: false, alt: false });
   const [surukleniyor, setSurukleniyor] = useState(false);
+  // Yeni: Seçenek menüsü için state
+  const [secenekMenu, setSecenekMenu] = useState(null); // { id, x, y } veya null
 
   const calisma = useCalismaCtx();
   const aktifBaslangic = calisma?.durum?.oda?.baslangic || calisma?.durum?.kisisel?.baslangic || null;
@@ -323,6 +326,7 @@ export default function Tuval({ ilk, onDegisti }) {
     setSecim({ tip, id });
     setDuzenle({ tip, id });
     setTaslak(kayitliMetin(tip, id));
+    setSecenekMenu(null);
   };
 
   const duzenlemeKapat = () => {
@@ -334,12 +338,14 @@ export default function Tuval({ ilk, onDegisti }) {
     setKutular((o) => o.filter((k) => k.id !== id));
     setOklar((o) => o.filter((x) => x.from !== id && x.to !== id));
     setSecim(null);
+    setSecenekMenu(null);
     if (durumRef.current.duzenle?.id === id) duzenlemeKapat();
   };
 
   const okSil = (id) => {
     setOklar((o) => o.filter((x) => x.id !== id));
     setSecim(null);
+    setSecenekMenu(null);
     if (durumRef.current.duzenle?.id === id) duzenlemeKapat();
   };
 
@@ -375,9 +381,20 @@ export default function Tuval({ ilk, onDegisti }) {
         setSecim({ tip: "kutu", id });
       }
       setBaglanti(null);
+      setSecenekMenu(null);
       return;
     }
-    if (d?.tip === "kutu" && d.id === id) return;
+    // Eğer zaten seçiliyse ve düzenle modunda değilse → seçenek menüsünü aç
+    if (secim?.tip === "kutu" && secim.id === id && !d) {
+      const k = kutular.find((kk) => kk.id === id);
+      if (k) {
+        const r = kutuEkranRect(k, vpRef.current);
+        setSecenekMenu({ id, x: r.x, y: r.y - r.h / 2 - 10 });
+      }
+      return;
+    }
+    // Yeni kutu seçimi
+    setSecenekMenu(null);
     duzenlemeyeAc("kutu", id);
   };
 
@@ -385,6 +402,7 @@ export default function Tuval({ ilk, onDegisti }) {
     if (degisiklikVar()) return;
     if (durumRef.current.baglanti) {
       setBaglanti(null);
+      setSecenekMenu(null);
       return;
     }
     if (durumRef.current.duzenle?.id === id) return;
@@ -396,20 +414,42 @@ export default function Tuval({ ilk, onDegisti }) {
     const { baglanti: bk, duzenle: d, secim: s } = durumRef.current;
     if (bk) {
       setBaglanti(null);
+      setSecenekMenu(null);
       return;
     }
     if (d) {
       duzenlemeKapat();
+      setSecenekMenu(null);
       return;
     }
     if (s) {
       setSecim(null);
+      setSecenekMenu(null);
       return;
     }
     const dn = dunyaya(p, vpRef.current);
     const id = uid();
     setKutular((o) => [...o, { id, x: Math.round(dn.x), y: Math.round(dn.y), metin: "" }]);
     duzenlemeyeAc("kutu", id);
+  };
+
+  // Seçenek menüsü aksiyonları
+  const secenekDuzenle = () => {
+    if (!secenekMenu) return;
+    duzenlemeyeAc("kutu", secenekMenu.id);
+    setSecenekMenu(null);
+  };
+
+  const secenekBaglanti = () => {
+    if (!secenekMenu) return;
+    setBaglanti(secenekMenu.id);
+    setSecim({ tip: "kutu", id: secenekMenu.id });
+    setSecenekMenu(null);
+  };
+
+  const secenekVazgec = () => {
+    setSecim(null);
+    setSecenekMenu(null);
   };
 
   // Tüm jestler tek yerden. Önce neye dokunulduğu bulunur, sonra hareket yönetilir.
@@ -422,6 +462,20 @@ export default function Tuval({ ilk, onDegisti }) {
     let hedef = { tip: "tuval" };
 
     if (!modKaydir && !modYakinlas) {
+      // Önce seçenek menüsü açıksa, menü dışına tıklanırsa kapat
+      if (secenekMenu) {
+        const menuRect = {
+          x: secenekMenu.x,
+          y: secenekMenu.y - 80,
+          w: 200,
+          h: 100,
+        };
+        const menuCenterX = secenekMenu.x;
+        const menuTopY = secenekMenu.y - 80;
+        // Basit kontrol: menü alanının dışına tıklandıysa kapat
+        // (Gerçek kontrol render zamanında yapılır)
+      }
+
       // Önce ok etiketlerine bak (daha üstte)
       for (const ok of [...O].reverse()) {
         const a = K.find((k) => k.id === ok.from);
@@ -584,13 +638,41 @@ export default function Tuval({ ilk, onDegisti }) {
     altBarIcerik = <Text style={[styles.ipucu, { color: colors.ikincilSolgun }]}>{IPUCU}</Text>;
   }
 
+  // Seçenek menüsü render
+  let secenekMenuJSX = null;
+  if (secenekMenu) {
+    const menuX = secenekMenu.x - 100; // Menü genişliği 200, merkezle
+    const menuY = secenekMenu.y - 140; // Kutunun üstüne
+    secenekMenuJSX = (
+      <View
+        pointerEvents="box-none"
+        style={[styles.secenekMenu, { left: menuX, top: menuY }]}
+      >
+        <Pressable onPress={secenekDuzenle} style={styles.secenekButon}>
+          <Text style={styles.secenekButonYazi}>✏️ Düzenle</Text>
+        </Pressable>
+        <Pressable onPress={secenekBaglanti} style={styles.secenekButon}>
+          <Text style={styles.secenekButonYazi}>🔗 Ok Bağla</Text>
+        </Pressable>
+        <Pressable onPress={secenekVazgec} style={[styles.secenekButon, styles.secenekButonSon]}>
+          <Text style={styles.secenekButonYaziVazgec}>✕ Vazgeç</Text>
+        </Pressable>
+        <View style={styles.secenekOk} />
+      </View>
+    );
+  }
+
   return (
     <View style={[styles.kok, { backgroundColor: colors.zemin }]}>
       <View
         ref={kapRef}
         onLayout={onLayout}
         {...alan.panHandlers}
-        style={[styles.tuvalKapsayici, { backgroundColor: colors.tuvalZemin, borderColor: colors.tuvalIzgara }, WEB && { cursor: imlec }]}
+        style={[
+          styles.tuvalKapsayici,
+          { backgroundColor: colors.tuvalZemin, borderColor: colors.tuvalIzgara },
+          WEB && { cursor: imlec },
+        ]}
       >
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
           <Svg width={boyut.w} height={boyut.h}>
@@ -707,6 +789,8 @@ export default function Tuval({ ilk, onDegisti }) {
             </Pressable>
           </View>
         )}
+
+        {secenekMenuJSX}
 
         <View style={styles.olcekKontrol}>
           <Pressable
@@ -843,7 +927,7 @@ const styles = StyleSheet.create({
 
   altBar: {
     marginTop: theme.spacing.md,
-    height: 52,
+    height: 56,
     borderRadius: theme.radius.yuvarlak,
     paddingHorizontal: theme.spacing.md,
     justifyContent: "center",
@@ -862,5 +946,57 @@ const styles = StyleSheet.create({
     fontFamily: theme.fonts.normal,
     fontSize: 13,
     textAlign: "center",
+  },
+
+  // Seçenek menüsü stilleri
+  secenekMenu: {
+    position: "absolute",
+    width: 200,
+    backgroundColor: theme.colors.kart,
+    borderRadius: theme.radius.kart,
+    borderWidth: 1,
+    borderColor: theme.colors.sinir,
+    shadowColor: "#1E1D1B",
+    shadowOpacity: 0.12,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 8,
+    zIndex: 50,
+    overflow: "hidden",
+  },
+  secenekButon: {
+    paddingVertical: 12,
+    paddingHorizontal: theme.spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.sinir,
+  },
+  secenekButonSon: {
+    borderBottomWidth: 0,
+  },
+  secenekButonYazi: {
+    fontFamily: theme.fonts.yari,
+    fontSize: 14,
+    color: theme.colors.ikincil,
+  },
+  secenekButonYaziVazgec: {
+    fontFamily: theme.fonts.yari,
+    fontSize: 14,
+    color: theme.colors.hata,
+  },
+  secenekOk: {
+    position: "absolute",
+    bottom: -6,
+    left: "50%",
+    marginLeft: -6,
+    width: 0,
+    height: 0,
+    borderLeftWidth: 6,
+    borderRightWidth: 6,
+    borderTopWidth: 6,
+    borderStyle: "solid",
+    borderLeftColor: "transparent",
+    borderRightColor: "transparent",
+    borderTopColor: theme.colors.kart,
+    borderBottomWidth: 0,
   },
 });

@@ -10,36 +10,56 @@ const sureYazi = (ms) => {
 };
 
 export default function MolaPerdesi({ kalan, onKapat, faz = "mola" }) {
-  const opak = useRef(new Animated.Value(0));
+  const opak = useRef(new Animated.Value(0)).current;
+  const yuksel = useRef(new Animated.Value(0.9)).current;
   const renkSemasi = useColorScheme();
   const colors = temayiSec(renkSemasi === "dark");
   const isMola = faz === "mola";
 
   useEffect(() => {
-    Animated.timing(opak.current, { toValue: 1, duration: 350, useNativeDriver: yerel }).start();
-  }, [opak]);
+    Animated.parallel([
+      Animated.timing(opak, { toValue: 1, duration: 350, useNativeDriver: yerel }),
+      Animated.spring(yuksel, { toValue: 1, tension: 200, friction: 20, useNativeDriver: yerel }),
+    ]).start();
+  }, [opak, yuksel]);
+
+  const fazRenk = isMola ? colors.pomodoroMola : colors.pomodoroCalisma;
+  const fazRenkYumusak = isMola ? colors.pomodoroMolaYumusak : colors.pomodoroCalismaYumusak;
 
   return (
-    <Animated.View style={[styles.perde, { opacity: opak.current, backgroundColor: "rgba(0,0,0,0.5)" }]}>
-      <View style={[styles.kart, { backgroundColor: colors.kart }]}>
-        <Text style={[styles.etiket, { color: isMola ? colors.pomodoroMola : colors.pomodoroCalisma }]}>
-          {isMola ? "Mola" : "Çalışma"}
-        </Text>
-        <Text style={[styles.sayac, { color: colors.ikincil }]}>
-          {sureYazi(kalan)}
-        </Text>
-        <Text style={[styles.metin, { color: colors.ikincilSolgun }]}>
-          {isMola ? "Ekrandan uzaklaş, biraz dinlen. Süre dolunca çalışma kendiliğinden başlar." : "Odaklan, başla! 25 dakika çalışma süresi."}
+    <Animated.View
+      style={[
+        styles.perde,
+        { opacity: opak, backgroundColor: "rgba(30, 29, 27, 0.5)" },
+      ]}
+    >
+      <Animated.View
+        style={[
+          styles.kart,
+          { backgroundColor: colors.kart },
+          { transform: [{ scale: yuksel }] },
+        ]}
+      >
+        <View style={styles.ikonKapsayici}>
+          <Text style={styles.ikon}>{isMola ? "☕" : "🎯"}</Text>
+        </View>
+        <Text style={[styles.etiket, { color: fazRenk }]}>{isMola ? "Mola Zamanı" : "Odaklanma Zamanı"}</Text>
+        <Text style={[styles.sayac, { color: colors.ikincil }]}>{sureYazi(kalan)}</Text>
+        <Text style={[styles.metin, { color: colors.ikincilYumusak }]}>
+          {isMola
+            ? "Ekrandan uzaklaş, biraz dinlen. Süre dolunca çalışma kendiliğinden başlar."
+            : "Hazır mısın? 25 dakika derin odaklanma başlıyor."}
         </Text>
         <Pressable
           onPress={onKapat}
-          style={[styles.buton, { backgroundColor: isMola ? colors.pomodoroMolaYumusak : colors.pomodoroCalismaYumusak }]}
+          style={[
+            styles.buton,
+            { backgroundColor: fazRenkYumusak, borderColor: fazRenk, borderWidth: 1.5 },
+          ]}
         >
-          <Text style={[styles.butonYazi, { color: isMola ? colors.pomodoroMola : colors.pomodoroCalisma }]}>
-            {isMola ? "Erken dön" : "Başlat"}
-          </Text>
+          <Text style={[styles.butonYazi, { color: fazRenk }]}>{isMola ? "Erken Dön" : "Başlat"}</Text>
         </Pressable>
-      </View>
+      </Animated.View>
     </Animated.View>
   );
 }
@@ -55,34 +75,44 @@ const styles = StyleSheet.create({
   kart: {
     width: "100%",
     maxWidth: 360,
-    borderRadius: 24,
+    borderRadius: theme.radius.kart,
     padding: theme.spacing.xl,
     alignItems: "center",
     gap: theme.spacing.sm,
-    shadowColor: "#000",
-    shadowOpacity: 0.12,
-    shadowRadius: 24,
-    shadowOffset: { width: 0, height: 10 },
-    elevation: 8,
+    shadowColor: "#1E1D1B",
+    shadowOpacity: 0.15,
+    shadowRadius: 28,
+    shadowOffset: { width: 0, height: 12 },
+    elevation: 12,
   },
+  ikonKapsayici: {
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  ikon: { fontSize: 40 },
   etiket: {
     fontFamily: theme.fonts.yari,
-    fontSize: 13,
+    fontSize: 14,
     letterSpacing: 1,
     textTransform: "uppercase",
   },
-  sayac: { fontFamily: theme.fonts.kalin, fontSize: 52 },
+  sayac: { fontFamily: theme.fonts.kalin, fontSize: 56, lineHeight: 64 },
   metin: {
     fontFamily: theme.fonts.normal,
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: 16,
+    lineHeight: 24,
     textAlign: "center",
   },
   buton: {
     marginTop: theme.spacing.sm,
-    borderRadius: 999,
-    paddingVertical: 10,
-    paddingHorizontal: 22,
+    borderRadius: theme.radius.buton,
+    paddingVertical: 14,
+    paddingHorizontal: 28,
+    borderWidth: 1.5,
+    minWidth: 200,
   },
-  butonYazi: { fontFamily: theme.fonts.yari, fontSize: 14 },
+  butonYazi: { fontFamily: theme.fonts.kalin, fontSize: 16 },
 });

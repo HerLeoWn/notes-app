@@ -1,39 +1,39 @@
 // 60-30-10 KURALI UYGULAMALI TEMA - TEK AÇIK TEMA (UX ODAKLI)
-// 60% → Zemin/Yüzeyler (Ana arka plan, kartlar, tuval)
-// 30% → İkincil (Metin, ikincil yüzeyler, kenarlıklar)
-// 10% → Vurgu (CTA butonlar, linkler, odak halkaları, kritik aksiyonlar)
+// 60% → Zemin/Yüzeyler (Ana arka plan, kartlar, tuval) - SICAK BEYAZ TONLARI
+// 30% → İkincil (Metin, ikincil yüzeyler, kenarlıklar) - SICAK GRI TONLARI
+// 10% → Vurgu (CTA butonlar, linkler, odak halkaları, kritik aksiyonlar) - SICAK TEAL/AMBER
 
 const TEMA = {
-  // ===== 60% - ZEMİN / YÜZEYLER =====
-  // Figma/Notion tarzı yumuşak, göz yormaz arka planlar
-  zemin: "#FAFAFA",           // Ana sayfa arka planı - neredeyse beyaz ama sıcak
-  zeminAlt: "#F5F5F5",        // Hafif ayrım için (sidebar, header vb.)
-  kart: "#FFFFFF",            // Kartlar, modallar, kutular
-  kartYukselti: "#FFFFFF",    // Hover/aktif kart
+  // ===== 60% - ZEMİN / YÜZEYLER (SICAK BEYAZLAR) =====
+  // Figma/Notion tarzı yumuşak, göz yormaz, sıcak tonlu arka planlar
+  zemin: "#FEFEFB",           // Ana sayfa arka planı - çok sıcak, neredeyse beyaz
+  zeminAlt: "#FAF8F4",        // Hafif ayrım için (sidebar, header vb.) - krem tonu
+  kart: "#FFFFFF",            // Kartlar, modallar, kutular - saf beyaz
+  kartYukselti: "#FEFEFB",    // Hover/aktif kart - çok hafif sıcaklık
 
   // Tuval (Canvas) özel zeminler - Figma tarzı gridli tuval
-  tuvalZemin: "#F8F9FA",      // Tuval arka planı - çok hafif gri, grid için ideal
-  tuvalIzgara: "#E8ECEF",     // Grid çizgisi rengi - görünür ama rahatsız etmez
+  tuvalZemin: "#F8F6F2",      // Tuval arka planı - çok hafif sıcak gri, grid için ideal
+  tuvalIzgara: "#E8E4DD",     // Grid çizgisi rengi - görünür ama rahatsız etmez, sıcak ton
 
-  // ===== 30% - İKİNCİL / METİN / KENARLIKLAR =====
-  ikincil: "#1D1D1F",         // Ana metin - koyu ama siyah değil (Apple Human Interface)
-  ikincilYumusak: "#4A4A4D",  // İkincil metin, açıklamalar
-  ikincilSolgun: "#8E8E93",   // Placeholder, ipuçları, devre dışı metin
-  sinir: "#E5E5EA",           // Kenarlıklar, ayraçlar - çok yumuşak
-  sinirKoyu: "#D1D1D6",       // Biraz daha görünür kenarlık (focus, seçili)
+  // ===== 30% - İKİNCİL / METİN / KENARLIKLAR (SICAK GRILER) =====
+  ikincil: "#1E1D1B",         // Ana metin - koyu ama siyah değil, çok sıcak koyu kahverengi
+  ikincilYumusak: "#5A5752",  // İkincil metin, açıklamalar - sıcak orta gri
+  ikincilSolgun: "#9B9893",   // Placeholder, ipuçları, devre dışı metin - sıcak açık gri
+  sinir: "#E8E4DD",           // Kenarlıklar, ayraçlar - çok yumuşak, sıcak
+  sinirKoyu: "#D4D0C9",       // Biraz daha görünür kenarlık (focus, seçili)
   girdiArka: "#FFFFFF",       // Input arka planı
-  girdiOdak: "#F0F4FF",       // Input focus arka planı (mavi tonu)
+  girdiOdak: "#F0F4F3",       // Input focus arka planı (teal tonu hafif)
 
-  // ===== 10% - VURGU / EYLEM RENKLERİ =====
-  // Teal ana vurgu - Figma'nın marka rengine yakın, göz yormaz, erişilebilir
-  vurgu: "#006E6D",           // Ana vurgu (CTA, linkler, seçim) - WCAG AA
-  vurguYumusak: "#E6F4F4",    // Vurgu arka planı (badge, hover)
-  vurguKoyu: "#005251",       // Hover/pressed durumları
-  vurguCoral: "#D94343",      // Destructive/tehlikeli işlemler
+  // ===== 10% - VURGU / EYLEM RENKLERİ (SICAK TEAL VE AMBER) =====
+  // Sıcak teal ana vurgu - Figma'nın marka rengine yakın ama daha sıcak, göz yormaz
+  vurgu: "#007A75",           // Ana vurgu (CTA, linkler, seçim) - WCAG AA
+  vurguYumusak: "#E6F2F1",    // Vurgu arka planı (badge, hover) - çok yumuşak teal
+  vurguKoyu: "#005F5B",       // Hover/pressed durumları
+  vurguCoral: "#D94343",      // Destructive/tehlikeli işlemler - kırmızı coral
   vurguCoralYumusak: "#FDF0F0",
-  vurguAmber: "#B87A00",      // Uyarı, bekleme (amber - turuncu değil)
-  vurguAmberYumusak: "#FFF8E6",
-  basari: "#007A33",          // Başarı, onay
+  vurguAmber: "#C48200",      // Uyarı, bekleme (amber - turuncu değil, daha sıcak)
+  vurguAmberYumusak: "#FFF9E6",
+  basari: "#007A33",          // Başarı, onay - yeşil
   basariYumusak: "#E6F7ED",
 
   // ===== ANLAMSAL RENKLER =====
@@ -43,26 +43,26 @@ const TEMA = {
   bilgiYumusak: "#E8F0FE",
 
   // ===== ÖZEL: POMODORO =====
-  pomodoroCalisma: "#006E6D",   // Teal - çalışma fazı (odaklanma)
-  pomodoroMola: "#B87A00",      // Amber - mola fazı (dinlenme)
-  pomodoroCalismaYumusak: "#E6F4F4",
-  pomodoroMolaYumusak: "#FFF8E6",
+  pomodoroCalisma: "#007A75",   // Sıcak teal - çalışma fazı (odaklanma, sakin)
+  pomodoroMola: "#C48200",      // Sıcak amber - mola fazı (dinlenme, enerji)
+  pomodoroCalismaYumusak: "#E6F2F1",
+  pomodoroMolaYumusak: "#FFF9E6",
 
   // ===== ÖZEL: TUVAL (CANVAS) - FIGMA TARZI =====
   tuvalKutu: "#FFFFFF",         // Kutu arka planı - beyaz, gölge ile ayrılır
-  tuvalKenar: "#E5E5EA",        // Kutu kenarlığı - çok ince, yumuşak
-  tuvalKenarSecili: "#006E6D",  // Seçili kutu kenarlığı
-  tuvalMetin: "#1D1D1F",        // Kutu içi metin
-  tuvalMetinSoluk: "#8E8E93",   // Boş kutu placeholder
-  tuvalVurgu: "#006E6D",        // Oklar, bağlantı çizgileri
-  tuvalVurguYumusak: "#E6F4F4", // Ok etiketi arka planı
-  tuvalOkUcu: "#006E6D",        // Ok ucu rengi
-  tuvalGolge: "rgba(29, 29, 31, 0.08)", // Kutu gölgesi - çok yumuşak
-  tuvalGolgeSecili: "rgba(0, 110, 109, 0.15)", // Seçili kutu gölgesi
+  tuvalKenar: "#E8E4DD",        // Kutu kenarlığı - çok ince, yumuşak, sıcak
+  tuvalKenarSecili: "#007A75",  // Seçili kutu kenarlığı - vurgu rengi
+  tuvalMetin: "#1E1D1B",        // Kutu içi metin - ana metin rengi
+  tuvalMetinSoluk: "#9B9893",   // Boş kutu placeholder - solgun metin
+  tuvalVurgu: "#007A75",        // Oklar, bağlantı çizgileri - vurgu rengi
+  tuvalVurguYumusak: "#E6F2F1", // Ok etiketi arka planı - yumuşak vurgu
+  tuvalOkUcu: "#007A75",        // Ok ucu rengi
+  tuvalGolge: "rgba(30, 29, 27, 0.06)",  // Kutu gölgesi - çok yumuşak, sıcak gölge
+  tuvalGolgeSecili: "rgba(0, 122, 117, 0.12)", // Seçili kutu gölgesi - vurgu tonunda
 
   // Bağlantı modu vurguları
-  tuvalBaglantiBekliyor: "#FFF8E6",  // Bağlantı bekleyen kutu arka planı
-  tuvalBaglantiKenar: "#B87A00",     // Bağlantı bekleyen kutu kenarlığı
+  tuvalBaglantiBekliyor: "#FFF9E6",  // Bağlantı bekleyen kutu arka planı - amber yumuşak
+  tuvalBaglantiKenar: "#C48200",     // Bağlantı bekleyen kutu kenarlığı - amber
 };
 
 // Tema yardımcı fonksiyonu (geriye uyumluluk için)
@@ -79,64 +79,72 @@ export const fonts = {
   kalin: "Nunito_700Bold",
 };
 
-export const spacing = { xs: 8, sm: 12, md: 16, lg: 24, xl: 32 };
-export const radius = { kart: 16, buton: 12, girdi: 10, kucuk: 8, yuvarlak: 999 };
+export const spacing = { xs: 6, sm: 10, md: 14, lg: 20, xl: 28 };
+
+export const radius = {
+  kart: 20,       // Daha yumuşak (eski 16)
+  buton: 14,      // Daha yumuşak (eski 12)
+  girdi: 12,      // Daha yumuşak (eski 10)
+  kucuk: 10,      // Daha yumuşak (eski 8)
+  yuvarlak: 999,
+  tuvalKutu: 18,  // Tuval kutuları için özel - daha yumuşak
+};
 
 export const shadows = {
   kucuk: {
-    shadowColor: "#1D1D1F",
-    shadowOpacity: 0.06,
-    shadowRadius: 6,
+    shadowColor: "#1E1D1B",
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
     shadowOffset: { width: 0, height: 2 },
     elevation: 1,
   },
   orta: {
-    shadowColor: "#1D1D1F",
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
+    shadowColor: "#1E1D1B",
+    shadowOpacity: 0.07,
+    shadowRadius: 16,
     shadowOffset: { width: 0, height: 4 },
     elevation: 3,
   },
   buyuk: {
-    shadowColor: "#1D1D1F",
-    shadowOpacity: 0.1,
-    shadowRadius: 20,
-    shadowOffset: { width: 0, height: 8 },
+    shadowColor: "#1E1D1B",
+    shadowOpacity: 0.09,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 10 },
     elevation: 6,
   },
   // Tuval kutuları için özel gölge
   tuvalKutu: {
-    shadowColor: "#1D1D1F",
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
+    shadowColor: "#1E1D1B",
+    shadowOpacity: 0.06,
+    shadowRadius: 14,
     shadowOffset: { width: 0, height: 4 },
     elevation: 2,
   },
   tuvalKutuSecili: {
-    shadowColor: "#006E6D",
-    shadowOpacity: 0.15,
-    shadowRadius: 16,
+    shadowColor: "#007A75",
+    shadowOpacity: 0.12,
+    shadowRadius: 18,
     shadowOffset: { width: 0, height: 6 },
     elevation: 4,
   },
   yukselti: {
-    shadowColor: "#006E6D",
-    shadowOpacity: 0.15,
-    shadowRadius: 20,
-    shadowOffset: { width: 0, height: 8 },
+    shadowColor: "#007A75",
+    shadowOpacity: 0.12,
+    shadowRadius: 22,
+    shadowOffset: { width: 0, height: 10 },
     elevation: 4,
   },
 };
 
 export const type = {
-  logo: { fontFamily: fonts.kalin, fontSize: 36, color: TEMA.vurgu },
-  baslik: { fontFamily: fonts.kalin, fontSize: 28, lineHeight: 36, color: TEMA.ikincil },
-  altBaslik: { fontFamily: fonts.yari, fontSize: 20, lineHeight: 28, color: TEMA.ikincil },
-  govde: { fontFamily: fonts.normal, fontSize: 16, lineHeight: 24, color: TEMA.ikincil },
-  govdeKucuk: { fontFamily: fonts.normal, fontSize: 14, lineHeight: 22, color: TEMA.ikincilYumusak },
-  etiket: { fontFamily: fonts.yari, fontSize: 12, letterSpacing: 0.5, color: TEMA.ikincilSolgun, textTransform: "uppercase" },
-  etiketVurgu: { fontFamily: fonts.yari, fontSize: 12, letterSpacing: 0.5, color: TEMA.vurgu },
-  girdi: { fontFamily: fonts.normal, fontSize: 16, lineHeight: 24, color: TEMA.ikincil },
+  logo: { fontFamily: fonts.kalin, fontSize: 38, color: TEMA.vurgu, letterSpacing: -0.5 },
+  baslik: { fontFamily: fonts.kalin, fontSize: 30, lineHeight: 38, color: TEMA.ikincil, letterSpacing: -0.3 },
+  altBaslik: { fontFamily: fonts.yari, fontSize: 22, lineHeight: 30, color: TEMA.ikincil, letterSpacing: -0.2 },
+  govde: { fontFamily: fonts.normal, fontSize: 17, lineHeight: 26, color: TEMA.ikincil },
+  govdeKucuk: { fontFamily: fonts.normal, fontSize: 15, lineHeight: 24, color: TEMA.ikincilYumusak },
+  etiket: { fontFamily: fonts.yari, fontSize: 12, letterSpacing: 0.6, color: TEMA.ikincilSolgun, textTransform: "uppercase" },
+  etiketVurgu: { fontFamily: fonts.yari, fontSize: 12, letterSpacing: 0.6, color: TEMA.vurgu },
+  girdi: { fontFamily: fonts.normal, fontSize: 17, lineHeight: 26, color: TEMA.ikincil },
 };
 
 export const theme = { colors, fonts, spacing, radius, shadows, type, temayiSec };
