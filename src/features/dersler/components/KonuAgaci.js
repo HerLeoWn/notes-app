@@ -18,7 +18,11 @@ function KonuSatiri({ konu, derinlik, eylemler }) {
   const notAc = async () => {
     try {
       const n = await api.notEkle({ konuId: konu.id });
-      router.push(`/tuval/${n.id}`);
+      // Başlığı state olarak gönderiyoruz, tuval sayfasında bunu yakalayacağız
+      router.push({
+        pathname: `/tuval/${n.id}`,
+        params: { baslik: konu.ad }
+      });
     } catch (e) {
       eylemler.onHata?.(e.message);
     }

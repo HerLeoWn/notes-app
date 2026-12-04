@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useMemo } from "react";
 import { View, Text, Pressable, StyleSheet, ActivityIndicator } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { theme } from "@/theme";
@@ -14,7 +14,7 @@ const durumYazi = {
 };
 
 export default function TuvalSayfasi() {
-  const { id } = useLocalSearchParams();
+  const { id, baslik } = useLocalSearchParams();
   const toast = useToast();
   const [not, setNot] = useState(null);
   const [durum, setDurum] = useState("yukleniyor");
@@ -31,6 +31,17 @@ export default function TuvalSayfasi() {
         setDurum("hata");
       });
   }, [id, toast]);
+
+  // Eğer yeni not oluşturulduysa ve başlık parametresi geldiyse, tuval için başlangıç verisi hazırla
+  const ilkVeri = useMemo(() => {
+    if (!not?.tuval?.kutular?.length && baslik) {
+      return {
+        kutular: [{ id: "kok", x: 0, y: 0, metin: baslik }],
+        oklar: [],
+      };
+    }
+    return not?.tuval;
+  }, [not?.tuval, baslik]);
 
   const kaydet = useCallback(
   async (veri) => {
