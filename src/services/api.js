@@ -77,8 +77,10 @@ export const api = {
   tuvalKaydet: (id, veri) => istek(`/notlar/${id}/tuval`, "PUT", veri),
   tekrarlar: () => istek("/tekrarlar"),
   tekrarTamam: (id, tamamlandi) => istek(`/tekrarlar/${id}`, "PATCH", { tamamlandi }),
-  calismalar: () => istek("/calisma"),
-  calismaBaslat: (dakika) => istek("/calisma", "POST", { dakika }),
+  calismaAktif: () => istek("/calisma/aktif"),
+  calismaBaslat: () => istek("/calisma/baslat", "POST"),
+  calismaKatil: () => istek("/calisma/katil", "POST"),
   calismaBitir: () => istek("/calisma/bitir", "POST"),
-  calismaKatil: (id) => istek(`/calisma/${id}/katil`, "POST"),
+  calismaOzet: (odaId) => istek(`/calisma/ozet/${odaId}`),
+  calismaPanelGordu: (odaId) => istek(`/calisma/panel-gordu/${odaId}`, "POST"),
 };

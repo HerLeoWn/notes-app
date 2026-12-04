@@ -18,10 +18,12 @@ import SinavBildirimi, {
   bildirimKapali,
   bildirimMetni,
 } from "@/features/ana-ekran/components/SinavBildirimi";
+import TekrarListesi from "@/features/ana-ekran/components/TekrarListesi";
+import CalismaKarti from "@/features/calisma/components/CalismaKarti";
+import OzetPaneli from "@/features/calisma/components/OzetPaneli";
+import { useCalisma } from "@/features/calisma/useCalisma";
 import { sinavBildirimi, aciliyet } from "@/features/dersler/utils";
 import { selamlama } from "@/features/ana-ekran/selamlama";
-import TekrarListesi from "@/features/ana-ekran/components/TekrarListesi";
-import BirlikteCalisma from "@/features/ana-ekran/components/BirlikteCalisma";
 
 const oturumdaGosterilen = new Set();
 
@@ -30,6 +32,7 @@ export default function AnaEkran() {
   const genis = width >= 900;
   const { kullanici, cikisYap } = useKullanici();
   const toast = useToast();
+  const calisma = useCalisma(kullanici?.id);
 
   const [motivasyon, setMotivasyon] = useState(null);
   const [motivasyonHatasi, setMotivasyonHatasi] = useState(false);
@@ -37,9 +40,8 @@ export default function AnaEkran() {
   const [gorevler, setGorevler] = useState([]);
   const [hareketler, setHareketler] = useState([]);
   const [sinavlar, setSinavlar] = useState([]);
-  const [uyari, setUyari] = useState("");
   const [tekrarlar, setTekrarlar] = useState([]);
-  const [calismalar, setCalismalar] = useState([]);
+  const [uyari, setUyari] = useState("");
 
   const bildirim = useMemo(() => sinavBildirimi(sinavlar), [sinavlar]);
 
@@ -50,32 +52,22 @@ export default function AnaEkran() {
   const yenile = useCallback(async () => {
     try {
       const [n, g, h, d, t] = await Promise.all([
-          api.notlar(),
-          api.gorevler(),
-          api.hareketler(),
-          api.dersler(),
-          api.tekrarlar(),
-        ]);
-        setNotlar(n);
-        setGorevler(g);
-        setHareketler(h);
-        setSinavlar(d.sinavlar);
-        setTekrarlar(t);
-        setUyari("");
+        api.notlar(),
+        api.gorevler(),
+        api.hareketler(),
+        api.dersler(),
+        api.tekrarlar(),
+      ]);
+      setNotlar(n);
+      setGorevler(g);
+      setHareketler(h);
+      setSinavlar(d.sinavlar);
+      setTekrarlar(t);
+      setUyari("");
     } catch (e) {
       setUyari(e.message);
     }
   }, []);
-
-  const calismaYenile = useCallback(() => {
-  api.calismalar().then(setCalismalar).catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    calismaYenile();
-    const t = setInterval(calismaYenile, 20000);
-    return () => clearInterval(t);
-  }, [calismaYenile]);
 
   useFocusEffect(
     useCallback(() => {
@@ -130,50 +122,21 @@ export default function AnaEkran() {
     yenile();
   };
 
+  const tekrarTamam = async (id) => {
+    try {
+      await api.tekrarTamam(id, true);
+      toast("Tekrar tamamlandı");
+    } catch (e) {
+      toast(e.message, "hata");
+    }
+    yenile();
+  };
+
   const notSil = async (n) => {
     if (!(await onayAl(`"${n.baslik}" notu silinsin mi?`))) return;
     try {
       await api.notSil(n.id);
       toast("Not silindi");
-    } catch (e) {
-      toast(e.message, "hata");
-    }
-    yenile();
-  };
-
-  const tekrarTamam = async (id) => {
-  try {
-    await api.tekrarTamam(id, true);
-    toast("Tekrar tamamlandı");
-  } catch (e) {
-    toast(e.message, "hata");
-  }
-    yenile();
-  };
-  const calismaBaslat = async (dakika) => {
-  try {
-    await api.calismaBaslat(dakika);
-    toast("Birlikte çalışma başladı");
-  } catch (e) {
-    toast(e.message, "hata");
-  }
-  calismaYenile();
-};
-
-  const calismaBitir = async () => {
-    try {
-      await api.calismaBitir();
-      toast("Oturum bitti");
-    } catch (e) {
-      toast(e.message, "hata");
-    }
-    calismaYenile();
-  };
-
-  const calismaKatil = async (id) => {
-    try {
-      await api.calismaKatil(id);
-      toast("Birlikte çalışmaya katıldın");
     } catch (e) {
       toast(e.message, "hata");
     }
@@ -220,13 +183,15 @@ export default function AnaEkran() {
       {ilerleme.toplam > 0 && <IlerlemeCubugu tamam={ilerleme.tamam} toplam={ilerleme.toplam} />}
 
       <SinavGeriSayim sinavlar={sinavlar} />
-      <BirlikteCalisma
-        oturumlar={calismalar}
-        benimId={kullanici.id}
-        onBaslat={calismaBaslat}
-        onBitir={calismaBitir}
-        onKatil={calismaKatil}
+
+      <CalismaKarti
+        durum={calisma.durum}
+        benimBitirdi={calisma.benimBitirdi}
+        onBaslat={calisma.baslat}
+        onKatil={calisma.katil}
+        onBitir={calisma.bitir}
       />
+
       <View style={styles.bolum}>
         <Text style={theme.type.altBaslik}>Bugünkü tekrarlar</Text>
         <TekrarListesi tekrarlar={tekrarlar} onTamam={tekrarTamam} />
@@ -305,6 +270,10 @@ export default function AnaEkran() {
           {solKolon}
           {sagKolon}
         </>
+      )}
+
+      {calisma.panelOdaId && (
+        <OzetPaneli odaId={calisma.panelOdaId} onKapat={calisma.panelKapat} />
       )}
     </Sayfa>
   );
