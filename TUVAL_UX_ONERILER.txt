@@ -1,0 +1,40 @@
+# Tuval (Canvas) — UX Tasarım İncelemesi Önerileri
+# Tarih: 2025-12-05
+# Not: 4 ana paket tamamlandı + 2025-12-05'te komple UX revizyonu uygulandı (aşağıda).
+
+---
+
+## UYGULANAN UX REVİZYONU (2025-12-05, hepsi Tuval.js içinde)
+- Çift mod etkileşim: tek tık = seç + seçenek menüsü, çift tık = düzenle (CIFT_TIK_MS zaman damgası, PanResponder)
+- Bağlı bug düzeltildi: kutu oluştururken ikinci tık artık düzenlemeye girip ok bağlamayı engellemiyor
+- Bağlantı önizleme: baglanti modunda imleci izleyen kesikli çizgi (window mousemove, 3px ölü bölge)
+- Komuta merkezi: FAB (+, zoom dock'un üstünde), zoom dock (−, %, +), "PNG" butonu, alt bar ipuçları
+- PNG dışa aktarım (yalnızca web): offscreen canvas'a kutular (yuvarlak dikdörtgen + renk şeridi + metin) ve oklar
+  (okYolu'nun k. bezier noktaları + ucgen üçgeni) çizilip toDataURL → indirme. toast geri bildirimi
+- Sakin boş durum: "İlk kutunu ekle" kartı + Şablon seç / Kutu ekle CTA'ları
+- Şablonlar: SABLOTLAR (kos/cornell/mindmap/hafta), şablon içi id'ler uid() ile yeniden haritalanıyor
+- Klavye kısayolları (web): N yeni kutu, Delete/Backspace sil, Ctrl+Z / Ctrl+Y (Shift+Z) geri al / ileri, Esc vazgeç,
+  Space+tut kaydır, Alt+tekerlek zoom — kisaYolRef (useEffect ile senkronize, stale closure yok)
+- Geri al / ileri al: gelmisRef/gitmisRef (60 adım), anlık() anı; sürükleme fotoğrafları basla/bitir içinde
+- Seçenek menüsü genişletildi: Düzenle / Ok Bağla / Çoğalt / renk satırı (RENG_CUBUK noktaları + RENG_AD) /
+  geri-al-ileri-al / Vazgeç
+- Ok cilası: seçili = 12px uç + 2.5px solid; seçili değil = 9px uç + 1.5px kesikli
+- A11y: kutular role=textbox + label/hint; ok etiketleri role=img + "kaynak → hedef" etiketi
+- REDDET boş kutu: oluştur+iptal çifti geçmişi kirletmiyor (tarih() yazılmıyor)
+
+---
+
+## KALDIĞIMIZ YER
+- Komple UX revizyonu TAMAMLANDI ✓
+- npx expo export --platform web → temiz (12 bundle)
+- Kalan potansiyel işler (henüz yapılmadı): ızgara yapıştır (snap), basit markdown toolbar, roving tabindex,
+  SVG dışa aktarım / link kopyala, Pomodoro rozeti, offline kuyruk (IndexedDB)
+
+---
+
+## İLGİLİ DOSYALAR (HIZLI ERİŞİM)
+- app/tuval/[id].js — ana tuval sayfası
+- src/features/tuval/components/Tuval.js — GÜNCEL ÇEKİRDEK (tüm tuval mantığı bu dosyada, all-in-one)
+- src/features/tuval/components/TuvalPomodoro.js — pomodoro saat (sağ üst, FAB/zoom dock ona çarpmasın)
+- src/theme/index.js — renk paleti
+- src/shared/toast/ToastContext.js — useToast() → goster(metin, tip)

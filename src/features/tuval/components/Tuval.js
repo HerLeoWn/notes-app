@@ -4,6 +4,7 @@ import Svg, { Path, Polygon } from "react-native-svg";
 import { theme, temayiSec } from "@/theme";
 import TuvalPomodoro from "./TuvalPomodoro";
 import { useCalismaCtx } from "@/features/calisma/CalismaContext";
+import { useToast } from "@/shared/toast/ToastContext";
 
 const KAYIT_GECIKME = 700;
 const KUTU_W = 240;
@@ -15,12 +16,90 @@ const BASLANGIC_VP = { x: 60, y: 60, s: 1 };
 const OK_ETIKET_W = 170;
 const KARAKTER_SATIR = 24;
 const SATIR_YUK = 22;
+const CIFT_TIK_MS = 320;
+// Kutu üstündeki ince renk şeridi (etiket). Varsayılan: bej (kenar rengi).
+const RENG_CUBUK = {
+  bej: "#D9C9A3",
+  amber: "#E2A63D",
+  mercan: "#DE6A4F",
+  zeytin: "#8A9A4E",
+  kahve: "#8B5E3C",
+};
+
+const RENG_AD = {
+  bej: "Varsayılan",
+  amber: "Ders",
+  mercan: "Not",
+  zeytin: "Görev",
+  kahve: "Kişisel",
+};
+
+// Şablonlar: boş tuvalde hızlı başlangıç. Kutu konumları dünya koordinatında.
+const SABLOTLAR = [
+  {
+    id: "kos",
+    ad: "Boş",
+    aciklama: "Sıfırdan başla",
+    kutular: [],
+    oklar: [],
+  },
+  {
+    id: "cornell",
+    ad: "Cornell",
+    aciklama: "Anahtarlar · Özet · Notlar",
+    kutular: [
+      { id: "c1", x: -180, y: -60, metin: "ANAHTARLAR", renk: "amber" },
+      { id: "c2", x: 180, y: -60, metin: "NOT ALANI", renk: "mercan" },
+      { id: "c3", x: 0, y: 120, metin: "ÖZET", renk: "zeytin" },
+      { id: "c4", x: -180, y: 120, metin: "", renk: "bej" },
+    ],
+    oklar: [
+      { id: "o1", from: "c1", to: "c3", soru: "" },
+      { id: "o2", from: "c2", to: "c3", soru: "" },
+    ],
+  },
+  {
+    id: "mindmap",
+    ad: "Mind Map",
+    aciklama: "Merkezden dallanan harita",
+    kutular: [
+      { id: "m0", x: 0, y: 0, metin: "ANA KONU", renk: "mercan" },
+      { id: "m1", x: -260, y: -120, metin: "Alt dal 1", renk: "amber" },
+      { id: "m2", x: 260, y: -120, metin: "Alt dal 2", renk: "amber" },
+      { id: "m3", x: -260, y: 120, metin: "Alt dal 3", renk: "zeytin" },
+      { id: "m4", x: 260, y: 120, metin: "Alt dal 4", renk: "zeytin" },
+    ],
+    oklar: [
+      { id: "mo1", from: "m0", to: "m1", soru: "" },
+      { id: "mo2", from: "m0", to: "m2", soru: "" },
+      { id: "mo3", from: "m0", to: "m3", soru: "" },
+      { id: "mo4", from: "m0", to: "m4", soru: "" },
+    ],
+  },
+  {
+    id: "hafta",
+    ad: "Haftalık Plan",
+    aciklama: "Gün gün görev kutuları",
+    kutular: [
+      { id: "h1", x: -360, y: 0, metin: "Pazartesi", renk: "amber" },
+      { id: "h2", x: -180, y: -140, metin: "Salı", renk: "amber" },
+      { id: "h3", x: 0, y: 0, metin: "Çarşamba", renk: "mercan" },
+      { id: "h4", x: 180, y: -140, metin: "Perşembe", renk: "amber" },
+      { id: "h5", x: 360, y: 0, metin: "Cuma", renk: "amber" },
+      { id: "h6", x: 0, y: 160, metin: "Hafta özeti", renk: "zeytin" },
+    ],
+    oklar: [
+      { id: "ho1", from: "h1", to: "h6", soru: "" },
+      { id: "ho2", from: "h5", to: "h6", soru: "" },
+    ],
+  },
+];
 
 const GIRDI_TEMIZ = WEB ? { outlineStyle: "none", borderWidth: 0 } : { borderWidth: 0 };
 
 const IPUCU = WEB
-  ? "Boş alana tıkla: yeni kutu · Alt + tekerlek: yakınlaştır · Seçili kutuya tekrar tık: seçenekler"
-  : "Boş alana dokun: yeni kutu · İki parmak: yakınlaştır · Seçili kutuya tekrar dokun: seçenekler";
+  ? "Boş alana tıkla: yeni kutu · Kutuya çift tık: düzenle · N: kutu · Delete: sil · Ctrl+Z / Ctrl+Y: geri al / ileri · Alt+tekerlek: zoom · Space+sürükle: kaydır"
+  : "Boş alana dokun: yeni kutu · Kutuya çift dokun: düzenle · Seçili kutuya tekrar dokun: seçenekler";
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 const sinirla = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -41,7 +120,7 @@ const kutuEkranRect = (k, V) => ({
 // FIGMA TARZI BEZIER OK HESAPLAMASI
 // İki kutu arasındaki ok, kutuların birbirine bakan kenarından çıkar.
 // Yumuşak kubik bezier eğrisi ile Figma benzeri akıcı geçiş.
-function okYolu(a, b) {
+function okYolu(a, b, ucBoyut = 9) {
   // a, b = { x, y, w, h } - ekran koordinatları
   const dx = b.x - a.x;
   const dy = b.y - a.y;
@@ -96,7 +175,7 @@ function okYolu(a, b) {
   // Ok ucu için açı hesapla (eğrinin sonundaki teğet)
   // Kübik bezier'in sonundaki türev: P3 - P2 yönünde
   const aci = Math.atan2(y2 - cy2, x2 - cx2);
-  const u = 10; // Ok boyutu
+  const u = ucBoyut; // Ok boyutu
   const sol = [x2 - u * Math.cos(aci - 0.5), y2 - u * Math.sin(aci - 0.5)];
   const sag = [x2 - u * Math.cos(aci + 0.5), y2 - u * Math.sin(aci + 0.5)];
 
@@ -110,6 +189,8 @@ function okYolu(a, b) {
     ucgen: `${x2},${y2} ${sol[0]},${sol[1]} ${sag[0]},${sag[1]}`,
     orta: { x: mx, y: my },
     aci,
+    // Canvas (PNG dışa aktarım) için ham nokta seti
+    k: { x1, y1, cx1, cy1, cx2, cy2, x2, y2 },
   };
 }
 
@@ -121,9 +202,14 @@ function lerp(a, b, t) {
 function Kutu({ kutu, r, olcek, secili, baglantiBekliyor, duzenleniyor, taslak, onTaslak, colors }) {
   const yazi = sinirla(16 * olcek, 11, 22);
   const koseler = theme.radius.tuvalKutu * olcek;
+  const sirit = RENG_CUBUK[kutu.renk] || RENG_CUBUK.bej;
   return (
     <View
       pointerEvents={duzenleniyor ? "auto" : "none"}
+      accessibilityRole="textbox"
+      accessibilityLabel={`Ders notu: ${kutu.metin || "yeni kutu"}`}
+      accessibilityHint="Düzenlemek için çift dokunun"
+      accessible
       style={[
         styles.kutu,
         {
@@ -133,6 +219,8 @@ function Kutu({ kutu, r, olcek, secili, baglantiBekliyor, duzenleniyor, taslak, 
           minHeight: r.h,
           paddingHorizontal: 14 * olcek,
           paddingVertical: 10 * olcek,
+          borderTopWidth: 5,
+          borderTopColor: sirit,
           borderRadius: koseler,
           backgroundColor: colors.tuvalKutu,
           borderWidth: 1,
@@ -141,6 +229,7 @@ function Kutu({ kutu, r, olcek, secili, baglantiBekliyor, duzenleniyor, taslak, 
         },
         secili && {
           borderWidth: 2,
+          borderTopWidth: 5,
           borderColor: colors.tuvalKenarSecili,
           ...theme.shadows.tuvalKutuSecili,
         },
@@ -148,6 +237,7 @@ function Kutu({ kutu, r, olcek, secili, baglantiBekliyor, duzenleniyor, taslak, 
           backgroundColor: colors.tuvalBaglantiBekliyor,
           borderColor: colors.tuvalBaglantiKenar,
           borderWidth: 2,
+          borderTopWidth: 5,
         },
       ]}
     >
@@ -194,6 +284,7 @@ export default function Tuval({ ilk, onDegisti }) {
   const [secenekMenu, setSecenekMenu] = useState(null); // { id, x, y } veya null
 
   const calisma = useCalismaCtx();
+  const toast = useToast();
   const aktifBaslangic = calisma?.durum?.oda?.baslangic || calisma?.durum?.kisisel?.baslangic || null;
 
   const vpRef = useRef(BASLANGIC_VP);
@@ -211,6 +302,56 @@ export default function Tuval({ ilk, onDegisti }) {
   }, [kutular, oklar, secim, baglanti, duzenle, taslak]);
   const gesturRef = useRef({});
 
+  // GELİ / GİTMİ (undo / redo): her yapısal değişiklik öncesi anlık geçmişe yazılır.
+  // Sürükleme için basla() hedefin anlık fotoğrafını alır, bitir() jest sonu yazar.
+  const gelmisRef = useRef([]);
+  const gitmisRef = useRef([]);
+  const onDegistiRef = useRef(onDegisti);
+  useEffect(() => {
+    onDegistiRef.current = onDegisti;
+  });
+
+  // Şablon: yeni tuvalde boş durum CTA'si. Yalnızca kutular hiç eklenmemişse.
+  const [sablonAcik, setSablonAcik] = useState(false);
+  // Bağlantı modunda imlecin dünya konumu → kesikli önizleme çizgisi
+  const [imlecNokta, setImlecNokta] = useState(null);
+  const bosMu = kutular.length === 0 && oklar.length === 0;
+
+  const anlik = () => {
+    const d = durumRef.current;
+    return { k: d.kutular.map((x) => ({ ...x })), o: d.oklar.map((x) => ({ ...x })) };
+  };
+  const gecmiseYaz = (a) => {
+    gelmisRef.current.push(a);
+    if (gelmisRef.current.length > 60) gelmisRef.current.shift();
+    gitmisRef.current = [];
+  };
+  // Yapısal değişiklikten önce anlık geçmişe yazılır; redo sıfırlanır.
+  const tarih = () => gecmiseYaz(anlik());
+
+  const geriAl = () => {
+    const t = gelmisRef.current.pop();
+    if (!t) return;
+    gitmisRef.current.push(anlik());
+    setKutular(t.k);
+    setOklar(t.o);
+    setSecim(null);
+    setSecenekMenu(null);
+    setBaglanti(null);
+    setSablonAcik(false);
+    if (durumRef.current.duzenle) duzenlemeKapat();
+  };
+
+  const ilerle = () => {
+    const t = gitmisRef.current.pop();
+    if (!t) return;
+    gelmisRef.current.push(anlik());
+    setKutular(t.k);
+    setOklar(t.o);
+    setSecim(null);
+    setSecenekMenu(null);
+  };
+
   useEffect(() => {
     if (!hazir.current) {
       hazir.current = true;
@@ -225,6 +366,44 @@ export default function Tuval({ ilk, onDegisti }) {
     vpRef.current = c;
     setVpState(c);
   };
+
+  const vazgec = () => {
+    setSecim(null);
+    setBaglanti(null);
+    setSecenekMenu(null);
+    setSablonAcik(false);
+    setImlecNokta(null);
+  };
+
+  // Klavye kısayolları: Web'de tek effect'te kaydedilen handler, her render'da
+  // güncel fonksiyonlara bu ref üzerinden erişir (eski kapama tuzağı yok).
+  const kisaYolRef = useRef({});
+  // Önemli: atama render'in sonunda (tüm fonksiyonlar tanımlandıktan sonra) yapılır.
+
+  useEffect(() => {
+    if (!baglanti) setImlecNokta(null);
+  }, [baglanti]);
+
+  useEffect(() => {
+    if (!WEB) return;
+    const imlecSurucu = { x: 0, y: 0 };
+    const fare = (e) => {
+      const d = durumRef.current;
+      if (!d.baglanti) return;
+      const r = kapRef.current?.getBoundingClientRect?.();
+      if (!r) return;
+      const x = e.clientX - r.left;
+      const y = e.clientY - r.top;
+      const p = { x: Math.max(0, Math.min(r.width, x)), y: Math.max(0, Math.min(r.height, y)) };
+      // 3px'ten küçük hamleleri atla (re-render yağmuru olmasın)
+      if (Math.abs(p.x - imlecSurucu.x) < 3 && Math.abs(p.y - imlecSurucu.y) < 3) return;
+      imlecSurucu.x = p.x;
+      imlecSurucu.y = p.y;
+      setImlecNokta(dunyaya(p, vpRef.current));
+    };
+    window.addEventListener("mousemove", fare);
+    return () => window.removeEventListener("mousemove", fare);
+  }, []);
 
   useEffect(() => {
     if (!WEB) return;
@@ -260,13 +439,37 @@ export default function Tuval({ ilk, onDegisti }) {
       setTus({ bosluk: false, alt: false });
     };
 
+    // Kısayollar: N (yeni kutu), Delete/Backspace (seçimi sil),
+    // Ctrl/Cmd+Z geri al, Ctrl/Cmd+Y (veya Ctrl+Shift+Z) ileri, Esc vazgeç.
+    const kisa = (e) => {
+      if (metinAlaninda(e)) return; // yazarken tarayıcın kendi kısayolları çalışsın
+      const h = kisaYolRef.current;
+      const kumanda = e.ctrlKey || e.metaKey;
+      if (kumanda && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        (e.shiftKey ? h.ilerle : h.geriAl)();
+        return;
+      }
+      if (kumanda && e.key.toLowerCase() === "y") {
+        e.preventDefault();
+        h.ilerle();
+        return;
+      }
+      if (kumanda) return;
+      if (e.key === "n" || e.key === "N") h.kutuEkle();
+      else if (e.key === "Delete" || e.key === "Backspace") h.secimiSil();
+      else if (e.key === "Escape") h.vazgec();
+    };
+
     window.addEventListener("keydown", bas);
     window.addEventListener("keyup", birak);
     window.addEventListener("blur", sifirla);
+    window.addEventListener("keydown", kisa);
     return () => {
       window.removeEventListener("keydown", bas);
       window.removeEventListener("keyup", birak);
       window.removeEventListener("blur", sifirla);
+      window.removeEventListener("keydown", kisa);
     };
   }, []);
 
@@ -327,6 +530,7 @@ export default function Tuval({ ilk, onDegisti }) {
   };
 
   const kutuSil = (id) => {
+    tarih();
     setKutular((o) => o.filter((k) => k.id !== id));
     setOklar((o) => o.filter((x) => x.from !== id && x.to !== id));
     setSecim(null);
@@ -335,6 +539,7 @@ export default function Tuval({ ilk, onDegisti }) {
   };
 
   const okSil = (id) => {
+    tarih();
     setOklar((o) => o.filter((x) => x.id !== id));
     setSecim(null);
     setSecenekMenu(null);
@@ -344,6 +549,7 @@ export default function Tuval({ ilk, onDegisti }) {
   const kabul = () => {
     if (!duzenle) return;
     const t = taslak.trim();
+    tarih();
     if (duzenle.tip === "kutu") {
       setKutular((o) => o.map((k) => (k.id === duzenle.id ? { ...k, metin: t } : k)));
     } else {
@@ -355,7 +561,11 @@ export default function Tuval({ ilk, onDegisti }) {
   const reddet = () => {
     if (duzenle?.tip === "kutu") {
       const k = durumRef.current.kutular.find((x) => x.id === duzenle.id);
-      if (k && !k.metin) kutuSil(k.id);
+      // Boş kutuyu sessizce kaldır (tarih yazma: oluştur+iptal çifti geçmişi kirletmesin)
+      if (k && !k.metin) {
+        setKutular((o) => o.filter((x) => x.id !== k.id));
+        setOklar((o) => o.filter((x) => x.from !== k.id && x.to !== k.id));
+      }
     }
     duzenlemeKapat();
   };
@@ -365,18 +575,23 @@ export default function Tuval({ ilk, onDegisti }) {
 
   const kutuDokun = (id) => {
     if (degisiklikVar()) return;
-    const { baglanti: bk, duzenle: d, oklar: O } = durumRef.current;
+    const { baglanti: bk, duzenle: d } = durumRef.current;
+
+    // 1. Eğer bağlantı modundaysak, hedefi seç
     if (bk) {
       if (bk !== id) {
-        const zatenVar = O.some((o) => o.from === bk && o.to === id);
-        if (!zatenVar) setOklar((o) => [...o, { id: uid(), from: bk, to: id, soru: "" }]);
-        setSecim({ tip: "kutu", id });
+        const zatenVar = durumRef.current.oklar.some((o) => o.from === bk && o.to === id);
+        if (!zatenVar) {
+          tarih();
+          setOklar((o) => [...o, { id: uid(), from: bk, to: id, soru: "" }]);
+        }
       }
       setBaglanti(null);
-      setSecenekMenu(null);
+      setSecim({ tip: "kutu", id });
       return;
     }
-    // Eğer zaten seçiliyse ve düzenle modunda değilse → seçenek menüsünü aç
+
+    // 2. Eğer zaten seçiliyse ve düzenlemede değilsek → Seçenek Menüsünü aç
     if (secim?.tip === "kutu" && secim.id === id && !d) {
       const k = kutular.find((kk) => kk.id === id);
       if (k) {
@@ -385,9 +600,15 @@ export default function Tuval({ ilk, onDegisti }) {
       }
       return;
     }
-    // Yeni kutu seçimi
+
+    // 3. Normal seçim
+    setSecim({ tip: "kutu", id });
     setSecenekMenu(null);
+  };
+
+  const kutuCiftDokun = (id) => {
     duzenlemeyeAc("kutu", id);
+    setSecenekMenu(null);
   };
 
   const okDokun = (id) => {
@@ -421,8 +642,65 @@ export default function Tuval({ ilk, onDegisti }) {
     }
     const dn = dunyaya(p, vpRef.current);
     const id = uid();
+    tarih();
     setKutular((o) => [...o, { id, x: Math.round(dn.x), y: Math.round(dn.y), metin: "" }]);
     duzenlemeyeAc("kutu", id);
+  };
+
+  // FAB / "Kutu ekle": görünür alanın ortasına kutu koy.
+  const kutuEkle = () => {
+    tuvalDokun({ x: boyutRef.current.w / 2, y: boyutRef.current.h / 2 });
+  };
+
+  // Seçim (kutu veya ok) Delete ile silinir; kutu için bağlı oklar da gider.
+  const secimiSil = () => {
+    if (!secim) return;
+    if (secim.tip === "kutu") kutuSil(secim.id);
+    else okSil(secim.id);
+  };
+
+  // Şablon uygulaması: yeni uid'ler ile kutu/ok yerleştirir.
+  const sablonUygula = (s) => {
+    tarih();
+    const esleme = {};
+    const yeniKutular = s.kutular.map((k) => {
+      const id = uid();
+      esleme[k.id] = id;
+      return { ...k, id, metin: k.metin ?? "", renk: k.renk ?? "bej" };
+    });
+    const yeniOklar = s.oklar.map((o) => ({
+      id: uid(),
+      from: esleme[o.from],
+      to: esleme[o.to],
+      soru: o.soru ?? "",
+    }));
+    setKutular(yeniKutular);
+    setOklar(yeniOklar);
+    setSecim(null);
+    setSablonAcik(false);
+    // Kutular dünya orijini etrafında dizilir → görünür alana merkezele
+    setVp({ s: 1, x: boyutRef.current.w / 2, y: boyutRef.current.h / 2 });
+    toast(`"${s.ad}" şablonu eklendi`);
+  };
+
+  // Çoğalt: seçili kutuyu +60/+40 kaydırarak kopyala.
+  const cogalt = () => {
+    if (!secenekMenu) return;
+    const kaynak = durumRef.current.kutular.find((k) => k.id === secenekMenu.id);
+    if (!kaynak) return;
+    tarih();
+    const id = uid();
+    setKutular((o) => [...o, { ...kaynak, id, x: kaynak.x + 60, y: kaynak.y + 40 }]);
+    setSecim({ tip: "kutu", id });
+    setSecenekMenu(null);
+  };
+
+  // Renk değiştir: seçili kutuya yeni renk şeridi verir.
+  const renkDegistir = (renk) => {
+    if (!secenekMenu) return;
+    tarih();
+    setKutular((o) => o.map((k) => (k.id === secenekMenu.id ? { ...k, renk } : k)));
+    setSecenekMenu(null);
   };
 
   // Seçenek menüsü aksiyonları
@@ -491,7 +769,17 @@ export default function Tuval({ ilk, onDegisti }) {
       }
     }
 
-    jest.current = { hedef, bas: p, vp0: V, moved: false, pinch: null, modKaydir, modYakinlas };
+    jest.current = {
+      hedef,
+      bas: p,
+      vp0: V,
+      moved: false,
+      pinch: null,
+      modKaydir,
+      modYakinlas,
+      // Sürükleme geri alınsın diye: hedef kutunun konumları başlangıç anında fotoğraf
+      foto: hedef.tip === "kutu" ? anlik() : null,
+    };
   };
 
   const hareketEt = (e, g) => {
@@ -543,10 +831,21 @@ export default function Tuval({ ilk, onDegisti }) {
     const j = jest.current;
     jest.current = null;
     setSurukleniyor(false);
-    if (!j || j.moved || j.pinch) return;
+    if (!j) return;
+    // Sürüklenen kutunun başlangıç konumunu geri almaya yaz (yalnızca gerçekten taşındıysa)
+    if (j.moved && !j.pinch && j.foto) gecmiseYaz(j.foto);
+    if (j.moved || j.pinch) return;
     const h = j.hedef;
-    if (h.tip === "kutu") kutuDokun(h.id);
-    else if (h.tip === "ok") okDokun(h.id);
+    // Çift tıklama tespiti: aynı kutuya 320ms içinde ikinci tık → düzenle
+    const simdi = Date.now();
+    const st = gesturRef.current.sonTik;
+    let ciftMi = false;
+    if (h.tip === "kutu" && st?.tip === "kutu" && st.id === h.id && simdi - st.zaman < CIFT_TIK_MS) ciftMi = true;
+    gesturRef.current.sonTik = h.tip === "tuval" ? null : { tip: h.tip, id: h.id, zaman: simdi };
+    if (h.tip === "kutu") {
+      if (ciftMi) kutuCiftDokun(h.id);
+      else kutuDokun(h.id);
+    } else if (h.tip === "ok") okDokun(h.id);
     else tuvalDokun(j.bas);
   };
 
@@ -630,11 +929,141 @@ export default function Tuval({ ilk, onDegisti }) {
     altBarIcerik = <Text style={[styles.ipucu, { color: colors.ikincilSolgun }]}>{IPUCU}</Text>;
   }
 
+  // Dışa aktarım (yalnızca web): tuvali PNG olarak indirir.
+  // Kutu, ok ve etiketler offscreen canvas'a çizilir; react-native-svg çıktı vermediği
+  // için rasterizasyon manuel ama aynı geometri (ekranHarita, okYolu) kullanılır.
+  const pngIndir = async () => {
+    if (!WEB) {
+      toast("PNG indirme masaüstünde (web) kullanılabilir", "uyari");
+      return;
+    }
+    try {
+      const V = vpRef.current;
+      const kutuListe = kutular.map((k) => ({ k, r: kutuEkranRect(k, V) }));
+      if (kutuListe.length === 0 && oklar.length === 0) {
+        toast("İndirilecek içerik yok", "uyari");
+        return;
+      }
+      const P = 40;
+      let x0 = Infinity,
+        y0 = Infinity,
+        x1 = -Infinity,
+        y1 = -Infinity;
+      for (const { r } of kutuListe) {
+        x0 = Math.min(x0, r.x - r.w / 2 - P);
+        y0 = Math.min(y0, r.y - r.h / 2 - P);
+        x1 = Math.max(x1, r.x + r.w / 2 + P);
+        y1 = Math.max(y1, r.y + r.h / 2 + P + 30); // etiket alanı
+      }
+      const w = Math.ceil(x1 - x0);
+      const h = Math.ceil(y1 - y0);
+      const cv = document.createElement("canvas");
+      cv.width = w;
+      cv.height = h;
+      const ctx = cv.getContext("2d");
+      ctx.fillStyle = colors.tuvalZemin;
+      ctx.fillRect(0, 0, w, h);
+      const ofX = -x0,
+        ofY = -y0;
+
+      const ucgenNoktalar = (g) => g.ucgen.split(" ").map((p) => p.split(",").map(Number));
+
+      // Oklar altta, kutular üstte
+      for (const ok of oklar) {
+        const a = ekranHarita[ok.from];
+        const b = ekranHarita[ok.to];
+        if (!a || !b) continue;
+        const g = okYolu(a, b);
+        const { x1: A, y1: B, cx1, cy1, cx2, cy2, x2, y2 } = g.k;
+        ctx.strokeStyle = ok.id === secim?.id ? colors.tuvalVurgu : colors.tuvalKenar;
+        ctx.lineWidth = ok.id === secim?.id ? 2.5 : 1.5;
+        ctx.setLineDash(ok.id === secim?.id ? [] : [4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(A + ofX, B + ofY);
+        ctx.bezierCurveTo(cx1 + ofX, cy1 + ofY, cx2 + ofX, cy2 + ofY, x2 + ofX, y2 + ofY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        // Ok ucu
+        const [n1, n2, n3] = ucgenNoktalar(g);
+        ctx.fillStyle = ok.id === secim?.id ? colors.tuvalVurgu : colors.tuvalKenar;
+        ctx.beginPath();
+        ctx.moveTo(n1[0] + ofX, n1[1] + ofY);
+        ctx.lineTo(n2[0] + ofX, n2[1] + ofY);
+        ctx.lineTo(n3[0] + ofX, n3[1] + ofY);
+        ctx.closePath();
+        ctx.fill();
+        // Etiket
+        const et = ok.soru || "soru ekle";
+        ctx.font = `500 ${Math.round(13 * V.s)}px system-ui, sans-serif`;
+        const tw = ctx.measureText(et).width;
+        ctx.fillStyle = colors.tuvalVurguYumusak;
+        const lx = g.orta.x + ofX - tw / 2 - 8;
+        const ly = g.orta.y + ofY - 12;
+        ctx.fillRect(lx, ly, tw + 16, 22);
+        ctx.fillStyle = colors.tuvalMetin;
+        ctx.fillText(et, lx + 8, ly + 15);
+      }
+
+      const yaziBoyut = sinirla(16 * V.s, 11, 22);
+      for (const { k, r } of kutuListe) {
+        const lx = r.x + ofX - r.w / 2;
+        const ly = r.y + ofY - r.h / 2;
+        const radius = Math.min(theme.radius.tuvalKutu * V.s, r.h / 2);
+        // Gövde
+        ctx.beginPath();
+        ctx.roundRect(lx, ly, r.w, r.h, radius);
+        ctx.fillStyle = colors.tuvalKutu;
+        ctx.fill();
+        ctx.strokeStyle = secim?.id === k.id ? colors.tuvalKenarSecili : colors.tuvalKenar;
+        ctx.lineWidth = secim?.id === k.id ? 2 : 1;
+        ctx.stroke();
+        // Üst renk şeridi
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(lx, ly, r.w, r.h, radius);
+        ctx.clip();
+        ctx.fillStyle = RENG_CUBUK[k.renk] || RENG_CUBUK.bej;
+        ctx.fillRect(lx, ly, r.w, 5);
+        ctx.restore();
+        // Metin (canlı render'daki kutuYuk mantığı: KARAKTER_SATIR karakter/satır, SATIR_YUK yükseklik)
+        const satirlar = k.metin ? k.metin.match(new RegExp(`.{1,${KARAKTER_SATIR}}`, "g")) || [k.metin] : [];
+        ctx.fillStyle = colors.tuvalMetin;
+        ctx.font = `${Math.round(yaziBoyut)}px system-ui, sans-serif`;
+        const satirYukseklik = SATIR_YUK * V.s;
+        const metinYuk = satirlar.length * satirYukseklik;
+        if (satirlar.length > 0) {
+          let ty = ly + (r.h - metinYukseklik) / 2 + 4;
+          for (const s of satirlar) {
+            ctx.fillText(s, lx + 10, ty + yaziBoyut);
+            ty += satirYukseklik;
+          }
+        } else {
+          ctx.fillStyle = colors.tuvalMetinSoluk;
+          ctx.font = `500 ${Math.round(13 * V.s)}px system-ui, sans-serif`;
+          ctx.fillText("Yazmak için dokun", lx + 10, ly + r.h / 2);
+        }
+      }
+
+      const blob = await new Promise((resolve) => cv.toBlob(resolve, "image/png"));
+      if (!blob) throw new Error("PNG oluşturulamadı");
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "tuval.png";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      toast("Tuval PNG olarak indirildi");
+    } catch (e) {
+      toast("PNG indirilemedi", "hata");
+    }
+  };
+
   // Seçenek menüsü render
   let secenekMenuJSX = null;
   if (secenekMenu) {
     const menuX = secenekMenu.x - 100; // Menü genişliği 200, merkezle
-    const menuY = secenekMenu.y - 140; // Kutunun üstüne
+    const menuY = secenekMenu.y - 220; // Kutunun üstüne; renk satırı eklendi, biraz yukarı
+    const menüKutu = kutular.find((k) => k.id === secenekMenu.id);
     secenekMenuJSX = (
       <View
         pointerEvents="box-none"
@@ -646,10 +1075,102 @@ export default function Tuval({ ilk, onDegisti }) {
         <Pressable onPress={secenekBaglanti} style={styles.secenekButon}>
           <Text style={styles.secenekButonYazi}>Ok Bağla</Text>
         </Pressable>
+        <Pressable onPress={cogalt} style={styles.secenekButon}>
+          <Text style={styles.secenekButonYazi}>Çoğalt</Text>
+        </Pressable>
+        {/* Renk değiştir satırı */}
+        <View style={styles.renkSatir}>
+          <View style={styles.renkNoktaKutu}>
+            {Object.entries(RENG_CUBUK).map(([ad, renk]) => (
+              <Pressable
+                key={ad}
+                onPress={() => renkDegistir(ad)}
+                accessibilityLabel={`Renk: ${RENG_AD[ad]}`}
+                hitSlop={8}
+                style={[
+                  styles.renkNokta,
+                  { backgroundColor: renk },
+                  menüKutu?.renk === ad && { borderWidth: 3, borderColor: colors.ikincil },
+                ]}
+              />
+            ))}
+          </View>
+          <Text style={styles.renkEtiket}>
+            {RENG_AD[menüKutu?.renk] || RENG_AD.bej}
+          </Text>
+        </View>
+        {/* Geri al / ileri al (boşsa gri görünür) */}
+        <View style={styles.kisaYolSatir}>
+          <Pressable
+            onPress={geriAl}
+            disabled={gelmisRef.current.length === 0}
+            hitSlop={6}
+            style={styles.kisaYolButon}
+          >
+            <Text
+              style={[
+                styles.kisaYolYazi,
+                gelmisRef.current.length === 0 && { color: colors.ikincilSolgun },
+              ]}
+            >
+              ↶ Geri al
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={ilerle}
+            disabled={gitmisRef.current.length === 0}
+            hitSlop={6}
+            style={styles.kisaYolButon}
+          >
+            <Text
+              style={[
+                styles.kisaYolYazi,
+                gitmisRef.current.length === 0 && { color: colors.ikincilSolgun },
+              ]}
+            >
+              ↷ İleri al
+            </Text>
+          </Pressable>
+        </View>
         <Pressable onPress={secenekVazgec} style={[styles.secenekButon, styles.secenekButonSon]}>
           <Text style={styles.secenekButonYaziVazgec}>Vazgeç</Text>
         </Pressable>
         <View style={styles.secenekOk} />
+      </View>
+    );
+  }
+
+  useEffect(() => {
+    kisaYolRef.current = { geriAl, ilerle, secimiSil, kutuEkle, vazgec };
+  }, [geriAl, ilerle, secimiSil, kutuEkle, vazgec]);
+
+  // Boş durum + şablon seçici
+  let bosDurumJSX = null;
+  if (bosMu) {
+    bosDurumJSX = sablonAcik ? (
+      <View pointerEvents="box-none" style={styles.sablonPanel}>
+        {SABLOTLAR.map((s) => (
+          <Pressable key={s.id} onPress={() => sablonUygula(s)} style={styles.sablonKart}>
+            <Text style={styles.sablonAd}>{s.ad}</Text>
+            <Text style={styles.sablonAciklama}>{s.aciklama}</Text>
+          </Pressable>
+        ))}
+      </View>
+    ) : (
+      <View pointerEvents="box-none" style={styles.bosDurumKart}>
+        <Text style={styles.bosBaslik}>İlk kutunu ekle</Text>
+        <Text style={styles.bosMetin}>Boş alana dokun ya da şablonla başla</Text>
+        <View style={styles.bosButonlar}>
+          <Pressable onPress={() => setSablonAcik(true)} style={styles.bosButon}>
+            <Text style={styles.bosButonYazi}>Şablon seç</Text>
+          </Pressable>
+          <Pressable
+            onPress={kutuEkle}
+            style={[styles.bosButon, { backgroundColor: colors.tuvalVurgu }]}
+          >
+            <Text style={[styles.bosButonYazi, { color: "#FFFFFF" }]}>Kutu ekle</Text>
+          </Pressable>
+        </View>
       </View>
     );
   }
@@ -672,8 +1193,8 @@ export default function Tuval({ ilk, onDegisti }) {
               const a = ekranHarita[ok.from];
               const b = ekranHarita[ok.to];
               if (!a || !b) return null;
-              const g = okYolu(a, b);
               const seciliMi = secim?.id === ok.id;
+              const g = okYolu(a, b, seciliMi ? 12 : 9);
               const renk = seciliMi ? colors.tuvalVurgu : colors.tuvalKenar;
               const kalinlik = seciliMi ? 2.5 : 1.5;
               return (
@@ -696,6 +1217,35 @@ export default function Tuval({ ilk, onDegisti }) {
                 </Svg>
               );
             })}
+            {/* Bağlantı modunda: kaynak kutudan imlece kesikli önizleme */}
+            {baglanti && imlecNokta && (() => {
+              const a = ekranHarita[baglanti];
+              if (!a) return null;
+              const imlecEkran = { x: imlecNokta.x * vp.s + vp.x, y: imlecNokta.y * vp.s + vp.y };
+              // Kaynak kutunun imlece bakan kenarından basit düz kesikli çizgi
+              const dx = imlecEkran.x - a.x;
+              const dy = imlecEkran.y - a.y;
+              let cx, cy;
+              if (Math.abs(dx) >= Math.abs(dy)) {
+                cx = dx > 0 ? a.x + a.w / 2 : a.x - a.w / 2;
+                cy = a.y;
+              } else {
+                cx = a.x;
+                cy = dy > 0 ? a.y + a.h / 2 : a.y - a.h / 2;
+              }
+              return (
+                <Svg>
+                  <Path
+                    d={`M ${cx} ${cy} L ${imlecEkran.x} ${imlecEkran.y}`}
+                    stroke={colors.tuvalBaglantiKenar}
+                    strokeWidth={2}
+                    strokeDasharray="6,5"
+                    fill="none"
+                    opacity={0.85}
+                  />
+                </Svg>
+              );
+            })()}
           </Svg>
         </View>
 
@@ -707,10 +1257,14 @@ export default function Tuval({ ilk, onDegisti }) {
           const orta = g.orta;
           const duzenleniyor = duzenle?.tip === "ok" && duzenle.id === ok.id;
           const seciliMi = secim?.id === ok.id;
+          const kaynakMetin = kutular.find((k) => k.id === ok.from)?.metin?.trim() || "boş kutu";
+          const hedefMetin = kutular.find((k) => k.id === ok.to)?.metin?.trim() || "boş kutu";
           return (
             <View
               key={ok.id}
               pointerEvents={duzenleniyor ? "auto" : "none"}
+              accessibilityRole="img"
+              accessibilityLabel={`${kaynakMetin} → ${hedefMetin} bağlantısı${ok.soru ? `: ${ok.soru}` : ""}`}
               style={[styles.okEtiket, { left: orta.x - OK_ETIKET_W / 2, top: orta.y - 16 }]}
             >
               {duzenleniyor ? (
@@ -783,6 +1337,32 @@ export default function Tuval({ ilk, onDegisti }) {
         )}
 
         {secenekMenuJSX}
+
+        {bosDurumJSX}
+
+        {WEB && (
+          <Pressable
+            onPress={pngIndir}
+            accessibilityLabel="Tuvali PNG olarak indir"
+            hitSlop={8}
+            style={[
+              styles.disaAktarButon,
+              { backgroundColor: colors.tuvalKutu, borderColor: colors.tuvalKenar, borderWidth: 1 },
+            ]}
+          >
+            <Text style={[styles.disaAktarYazi, { color: colors.tuvalMetin }]}>PNG</Text>
+          </Pressable>
+        )}
+
+        <Pressable
+          onPress={kutuEkle}
+          accessibilityLabel="Yeni kutu ekle"
+          accessibilityHint="Tuvalin ortasına yeni bir kutu ekler"
+          hitSlop={8}
+          style={[styles.fab, { backgroundColor: colors.tuvalVurgu, ...theme.shadows.orta }]}
+        >
+          <Text style={styles.fabYazi}>+</Text>
+        </Pressable>
 
         <View style={styles.olcekKontrol}>
           <Pressable
@@ -939,6 +1519,145 @@ const styles = StyleSheet.create({
     fontSize: 13,
     textAlign: "center",
   },
+
+  // Menü içi yardımcı satırlar
+  renkSatir: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: 10,
+    paddingHorizontal: theme.spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.sinir,
+  },
+  renkNoktaKutu: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  renkNokta: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+  },
+  renkEtiket: {
+    fontFamily: theme.fonts.normal,
+    fontSize: 12,
+    color: theme.colors.ikincilSolgun,
+  },
+  kisaYolSatir: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingVertical: 8,
+    paddingHorizontal: theme.spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.sinir,
+  },
+  kisaYolButon: {
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    borderRadius: theme.radius.kucuk,
+  },
+  kisaYolYazi: {
+    fontFamily: theme.fonts.yari,
+    fontSize: 13,
+    color: theme.colors.ikincil,
+  },
+
+  // Boş durum + şablon paneli
+  bosDurumKart: {
+    position: "absolute",
+    alignSelf: "center",
+    left: 0,
+    right: 0,
+    top: "42%",
+    alignItems: "center",
+    backgroundColor: theme.colors.kart,
+    borderRadius: theme.radius.kart,
+    borderWidth: 1,
+    borderColor: theme.colors.sinir,
+    paddingVertical: theme.spacing.xl,
+    paddingHorizontal: theme.spacing.xl,
+    gap: 6,
+    ...theme.shadows.orta,
+    zIndex: 10,
+  },
+  bosBaslik: {
+    fontFamily: theme.fonts.kalin,
+    fontSize: 18,
+    color: theme.colors.ikincil,
+    textAlign: "center",
+  },
+  bosMetin: {
+    fontFamily: theme.fonts.normal,
+    fontSize: 14,
+    color: theme.colors.ikincilYumusak,
+    textAlign: "center",
+    marginBottom: theme.spacing.sm,
+  },
+  bosButonlar: {
+    flexDirection: "row",
+    gap: theme.spacing.sm,
+    marginTop: theme.spacing.sm,
+  },
+  bosButon: {
+    borderRadius: theme.radius.yuvarlak,
+    paddingVertical: 10,
+    paddingHorizontal: 18,
+    borderWidth: 1,
+    borderColor: theme.colors.sinir,
+    backgroundColor: theme.colors.kart,
+  },
+  bosButonYazi: { fontFamily: theme.fonts.yari, fontSize: 13 },
+
+  sablonPanel: {
+    position: "absolute",
+    left: "50%",
+    top: "36%",
+    width: 320,
+    marginLeft: -160,
+    backgroundColor: theme.colors.kart,
+    borderRadius: theme.radius.kart,
+    borderWidth: 1,
+    borderColor: theme.colors.sinir,
+    padding: theme.spacing.md,
+    gap: theme.spacing.sm,
+    ...theme.shadows.buyuk,
+    zIndex: 10,
+  },
+  sablonKart: {
+    borderRadius: theme.radius.buton,
+    borderWidth: 1,
+    borderColor: theme.colors.sinir,
+    padding: theme.spacing.md,
+    gap: 4,
+  },
+  sablonAd: { fontFamily: theme.fonts.kalin, fontSize: 14, color: theme.colors.ikincil },
+  sablonAciklama: { fontFamily: theme.fonts.normal, fontSize: 12, color: theme.colors.ikincilYumusak },
+
+  // FAB + PNG indirme
+  fab: {
+    position: "absolute",
+    right: theme.spacing.md,
+    bottom: 76,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 40,
+  },
+  fabYazi: { fontFamily: theme.fonts.kalin, fontSize: 28, color: "#FFFFFF", lineHeight: 28 },
+  disaAktarButon: {
+    position: "absolute",
+    right: theme.spacing.md,
+    bottom: 140,
+    borderRadius: theme.radius.yuvarlak,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    zIndex: 40,
+  },
+  disaAktarYazi: { fontFamily: theme.fonts.kalin, fontSize: 13, letterSpacing: 0.5 },
 
   // Seçenek menüsü stilleri
   secenekMenu: {
