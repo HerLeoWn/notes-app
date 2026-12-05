@@ -8,6 +8,7 @@ import { onayAl } from "@/shared/onayAl";
 import Sayfa from "@/shared/components/Sayfa";
 import CiftSutun from "@/shared/components/CiftSutun";
 import BosDurum from "@/shared/components/BosDurum";
+import Iskelet from "@/features/ana-ekran/components/Iskelet";
 import CalismaKarti from "@/features/calisma/components/CalismaKarti";
 import { useCalismaCtx } from "@/features/calisma/CalismaContext";
 import HareketAkisi from "@/features/ana-ekran/components/HareketAkisi";
@@ -29,6 +30,8 @@ export default function Aktivite() {
   const [gecmis, setGecmis] = useState([]);
   const [kisisel, setKisisel] = useState([]);
   const [hareketler, setHareketler] = useState([]);
+  // İlk veri gelene kadar boş durumlar yerine iskelet gösterilir
+  const [yuklendi, setYuklendi] = useState(false);
 
   const yenile = useCallback(() => {
     Promise.all([api.arkadaslar(), api.calismaGecmis(), api.calismaKisisel(), api.hareketler()])
@@ -40,6 +43,7 @@ export default function Aktivite() {
         setGecmis(g);
         setKisisel(k);
         setHareketler(h);
+        setYuklendi(true);
       })
       .catch((e) => toast(e.message, "hata"));
   }, [toast]);
@@ -78,6 +82,22 @@ export default function Aktivite() {
 
   const kabulEt = (i) => islem(() => api.arkadasKabul(i.id), `${i.ad} arkadaş oldu`);
   const reddet = (i) => islem(() => api.arkadasReddet(i.id), "İstek reddedildi");
+
+  // Kendi kimliğin karttan tek dokunuşla panoya kopyalanır; arkadaşına yollamaya hazır
+  const idKopyala = async (kimlik) => {
+    try {
+      await navigator.clipboard.writeText(kimlik);
+      toast("ID kopyalandı");
+    } catch {
+      toast("Kopyalanamadı", "hata");
+    }
+  };
+
+  // Ortak geçmiş kartında "Sen ve Ali" biçiminde: sen "Sen", kalan isimler "ve" ile bağlanır
+  const isimYazi = (kisiler, kullaniciId) =>
+    kisiler
+      .map((k) => (String(k.kullanici_id) === String(kullaniciId) ? "Sen" : k.ad))
+      .join(" ve ");
   const iptal = (i) => islem(() => api.arkadasIstekIptal(i.id), "İstek iptal edildi");
 
   const arkadasSil = async (a) => {
@@ -113,6 +133,11 @@ export default function Aktivite() {
     <Sayfa>
       <Text style={theme.type.baslik}>Aktivite</Text>
 
+      {!yuklendi ? (
+        <View style={styles.iskeletAlani}>
+          <Iskelet satirSayisi={5} />
+        </View>
+      ) : (
       <CiftSutun
         oranSol={3}
         oranSag={2}
@@ -120,14 +145,30 @@ export default function Aktivite() {
           <View>
             {/* Arkadaşlar */}
             <View style={styles.bolum}>
-              <Text style={theme.type.etiket}>Arkadaşlar</Text>
+              <View style={styles.baslikSatir}>
+                <Text style={theme.type.altBaslik}>Arkadaşlar</Text>
+                {gelen.length > 0 && (
+                  <View style={styles.rozet}>
+                    <Text style={styles.rozetYazi}>{gelen.length} istek</Text>
+                  </View>
+                )}
+              </View>
 
               {ben && (
                 <View style={styles.kimlik}>
-                  <Text style={styles.kimlikEtiket}>Senin ID&apos;n</Text>
-                  <Text style={styles.kimlikYazi}>
-                    {ben.ad}#{ben.etiket}
-                  </Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.kimlikEtiket}>Senin ID&apos;n</Text>
+                    <Text style={styles.kimlikYazi}>
+                      {ben.ad}#{ben.etiket}
+                    </Text>
+                  </View>
+                  <Pressable
+                    onPress={() => idKopyala(`${ben.ad}#${ben.etiket}`)}
+                    style={styles.kimlikButon}
+                    accessibilityRole="button"
+                  >
+                    <Text style={styles.kimlikButonYazi}>Kopyala</Text>
+                  </Pressable>
                 </View>
               )}
 
@@ -150,7 +191,7 @@ export default function Aktivite() {
                 <>
                   <Text style={styles.altBaslik}>Sana gelen istekler</Text>
                   {gelen.map((i) => (
-                    <View key={i.id} style={styles.kart}>
+                    <View key={i.id} style={[styles.kart, styles.kartVurgu]}>
                       <Text style={styles.kartBaslik}>
                         {i.ad}#{i.etiket}
                       </Text>
@@ -158,7 +199,11 @@ export default function Aktivite() {
                         <Pressable onPress={() => kabulEt(i)} style={styles.kucukButon}>
                           <Text style={styles.kucukButonYazi}>Kabul et</Text>
                         </Pressable>
-                        <Pressable onPress={() => reddet(i)} hitSlop={8}>
+                        <Pressable
+                          onPress={() => reddet(i)}
+                          hitSlop={8}
+                          accessibilityRole="button"
+                        >
                           <Text style={styles.sil}>Reddet</Text>
                         </Pressable>
                       </View>
@@ -175,7 +220,11 @@ export default function Aktivite() {
                       <Text style={styles.kartBaslik}>
                         {i.ad}#{i.etiket}
                       </Text>
-                      <Pressable onPress={() => iptal(i)} hitSlop={8}>
+                      <Pressable
+                        onPress={() => iptal(i)}
+                        hitSlop={8}
+                        accessibilityRole="button"
+                      >
                         <Text style={styles.sil}>İptal</Text>
                       </Pressable>
                     </View>
@@ -192,7 +241,11 @@ export default function Aktivite() {
                     <Text style={styles.kartBaslik}>
                       {a.ad}#{a.etiket}
                     </Text>
-                    <Pressable onPress={() => arkadasSil(a)} hitSlop={8}>
+                    <Pressable
+                      onPress={() => arkadasSil(a)}
+                      hitSlop={8}
+                      accessibilityRole="button"
+                    >
                       <Text style={styles.sil}>Çıkar</Text>
                     </Pressable>
                   </View>
@@ -203,9 +256,13 @@ export default function Aktivite() {
             {/* Ortak geçmiş */}
             <View style={styles.bolum}>
               <View style={styles.baslikSatir}>
-                <Text style={theme.type.etiket}>Ortak geçmiş</Text>
+                <Text style={theme.type.altBaslik}>Ortak geçmiş</Text>
                 {gecmis.length > 0 && (
-                  <Pressable onPress={gecmisTemizle} hitSlop={8}>
+                  <Pressable
+                    onPress={gecmisTemizle}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                  >
                     <Text style={styles.sil}>Tümünü sil</Text>
                   </Pressable>
                 )}
@@ -214,23 +271,30 @@ export default function Aktivite() {
               {gecmis.length === 0 ? (
                 <BosDurum metin="Henüz tamamlanmış bir ortak çalışma yok." />
               ) : (
-                gecmis.map((o) => (
-                  <View key={o.id} style={styles.kart}>
-                    <View style={{ flex: 1, gap: 4 }}>
-                      <Text style={styles.kartBaslik}>
-                        {gunYazi(o.baslangic)} · {saatYazi(o.baslangic)} – {saatYazi(o.bitis)}
-                      </Text>
-                      {o.kisiler.map((k) => (
-                        <Text key={k.kullanici_id} style={styles.satirYazi}>
-                          {k.ad}: {k.konu} konu · {k.notsayisi} özet
+                gecmis.map((o) => {
+                  const konuToplami = o.kisiler.reduce((t, k) => t + (k.konu ?? 0), 0);
+                  const ozetToplami = o.kisiler.reduce((t, k) => t + (k.notsayisi ?? 0), 0);
+                  return (
+                    <View key={o.id} style={styles.kart}>
+                      <View style={styles.kartMetin}>
+                        <Text style={styles.kartBaslik}>
+                          {isimYazi(o.kisiler, ben?.id)} · {konuToplami} konu · {ozetToplami}{" "}
+                          özet
                         </Text>
-                      ))}
+                        <Text style={styles.satirYazi}>
+                          {gunYazi(o.baslangic)} · {saatYazi(o.baslangic)} – {saatYazi(o.bitis)}
+                        </Text>
+                      </View>
+                      <Pressable
+                        onPress={() => gecmisSil(o)}
+                        hitSlop={8}
+                        accessibilityRole="button"
+                      >
+                        <Text style={styles.sil}>Sil</Text>
+                      </Pressable>
                     </View>
-                    <Pressable onPress={() => gecmisSil(o)} hitSlop={8}>
-                      <Text style={styles.sil}>Sil</Text>
-                    </Pressable>
-                  </View>
-                ))
+                  );
+                })
               )}
             </View>
           </View>
@@ -239,7 +303,7 @@ export default function Aktivite() {
           <View>
             {/* Çalışma */}
             <View style={styles.bolum}>
-              <Text style={theme.type.etiket}>Çalışma</Text>
+              <Text style={theme.type.altBaslik}>Çalışma</Text>
               {calisma && (
                 <CalismaKarti
                   durum={calisma.durum}
@@ -254,13 +318,13 @@ export default function Aktivite() {
 
             {/* Benim çalışmam: yalnızca sana görünür */}
             <View style={styles.bolum}>
-              <Text style={theme.type.etiket}>Benim çalışmam</Text>
+              <Text style={theme.type.altBaslik}>Benim çalışmam</Text>
               {kisisel.length === 0 ? (
                 <BosDurum metin="Henüz kişisel bir kayıt yok." />
               ) : (
                 Object.entries(gunlere).map(([gun, liste]) => (
                   <View key={gun} style={styles.kart}>
-                    <View style={{ flex: 1, gap: 4 }}>
+                    <View style={styles.kartMetin}>
                       <Text style={styles.kartBaslik}>{gun}</Text>
                       {liste.map((o) => (
                         <Text key={o.id} style={styles.satirYazi}>
@@ -277,7 +341,7 @@ export default function Aktivite() {
 
             {/* Son hareketler */}
             <View style={styles.bolum}>
-              <Text style={theme.type.etiket}>Son hareketler</Text>
+              <Text style={theme.type.altBaslik}>Son hareketler</Text>
               <HareketAkisi
                 hareketler={hareketler}
                 onSil={hareketSil}
@@ -287,13 +351,26 @@ export default function Aktivite() {
           </View>
         }
       />
+      )}
     </Sayfa>
   );
 }
 
 const styles = StyleSheet.create({
+  iskeletAlani: { marginTop: theme.spacing.xl },
   bolum: { marginTop: theme.spacing.xl, gap: theme.spacing.sm },
   baslikSatir: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  rozet: {
+    backgroundColor: theme.colors.vurguYumusak,
+    borderRadius: theme.radius.yuvarlak,
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: 4,
+  },
+  rozetYazi: {
+    fontFamily: theme.fonts.kalin,
+    fontSize: 12,
+    color: theme.colors.vurgu,
+  },
   altBaslik: {
     fontFamily: theme.fonts.yari,
     fontSize: 14,
@@ -301,6 +378,10 @@ const styles = StyleSheet.create({
     marginTop: theme.spacing.sm,
   },
   kimlik: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: theme.spacing.sm,
     backgroundColor: theme.colors.kart,
     borderRadius: theme.radius.buton,
     padding: theme.spacing.md,
@@ -308,7 +389,21 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.sinir,
   },
   kimlikEtiket: { fontFamily: theme.fonts.normal, fontSize: 12, color: theme.colors.metinSolgun },
-  kimlikYazi: { fontFamily: theme.fonts.kalin, fontSize: 18, color: theme.colors.ikincil, marginTop: 2 },
+  kimlikYazi: {
+    fontFamily: theme.fonts.kalin,
+    fontSize: 18,
+    color: theme.colors.ikincil,
+    marginTop: 2,
+  },
+  kimlikButon: {
+    backgroundColor: theme.colors.zeminAlt,
+    borderRadius: theme.radius.yuvarlak,
+    paddingVertical: 6,
+    paddingHorizontal: 14,
+    borderWidth: 1,
+    borderColor: theme.colors.sinir,
+  },
+  kimlikButonYazi: { fontFamily: theme.fonts.kalin, fontSize: 13, color: theme.colors.ikincilYumusak },
   satir: { flexDirection: "row", gap: theme.spacing.sm, alignItems: "center" },
   girdi: {
     fontFamily: theme.fonts.normal,
@@ -338,6 +433,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: theme.colors.sinir,
     gap: theme.spacing.sm,
+  },
+  kartMetin: { flex: 1, gap: theme.spacing.xs },
+  kartVurgu: {
+    backgroundColor: theme.colors.vurguYumusak,
+    borderColor: theme.colors.vurgu,
   },
   kartBaslik: { fontFamily: theme.fonts.kalin, fontSize: 14, color: theme.colors.ikincil },
   satirYazi: { fontFamily: theme.fonts.normal, fontSize: 14, color: theme.colors.metinSolgun },
