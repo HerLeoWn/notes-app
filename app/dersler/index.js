@@ -247,50 +247,68 @@ export default function Dersler() {
         </View>
       )}
 
-      {/* FAB paneli: sınav + serbest ders ekleme, ana görünümü kalabalıklaştırmaz */}
+      {/* Ekleme paneli: hafif karartılmış zemin + FAB'ın hemen üstünde diyalog kartı */}
       {fabAcik && (
-        <View style={styles.eklePanel}>
-          <View style={styles.ekleBaslik}>
-            <Text style={theme.type.altBaslik}>Yeni ekle</Text>
-            <Pressable onPress={() => setFabAcik(false)} hitSlop={10}>
-              <Text style={styles.sil}>×</Text>
-            </Pressable>
-          </View>
-
-          <Text style={theme.type.etiket}>Sınav</Text>
-          <TextInput
-            value={sinavAd}
-            onChangeText={setSinavAd}
-            placeholder="Örn. Anadolu Üniversitesi Sınavı"
-            placeholderTextColor={theme.colors.metinSolgun}
-            style={styles.girdi}
+        <>
+          <Pressable
+            style={styles.ekleArkaPlan}
+            onPress={() => setFabAcik(false)}
+            accessibilityRole="button"
+            accessibilityLabel="Paneli kapatmak için dokun"
           />
-          <TextInput
-            value={sinavTarih}
-            onChangeText={setSinavTarih}
-            placeholder="Tarih: 2027-06-20 (bilmiyorsan boş bırak)"
-            placeholderTextColor={theme.colors.metinSolgun}
-            style={styles.girdi}
-          />
-          <Pressable onPress={sinavEkle} style={styles.panelButon}>
-            <Text style={styles.butonYazi}>Sınavı ekle</Text>
-          </Pressable>
+          <View style={styles.eklePanel}>
+            <View style={styles.ekleBaslik}>
+              <Text style={theme.type.altBaslik}>Yeni ekle</Text>
+              <Pressable
+                onPress={() => setFabAcik(false)}
+                style={styles.kapatKutu}
+                accessibilityRole="button"
+                accessibilityLabel="Kapat"
+              >
+                <Svg width={14} height={14} viewBox="0 0 24 24">
+                  <Line x1="7" y1="7" x2="17" y2="17" stroke={theme.colors.ikincilYumusak} strokeWidth="2.5" strokeLinecap="round" />
+                  <Line x1="17" y1="7" x2="7" y2="17" stroke={theme.colors.ikincilYumusak} strokeWidth="2.5" strokeLinecap="round" />
+                </Svg>
+              </Pressable>
+            </View>
 
-          <Text style={[theme.type.etiket, { marginTop: theme.spacing.md }]}>Serbest ders</Text>
-          <View style={styles.serbestSatir}>
-            <TextInput
-              value={serbestAd}
-              onChangeText={setSerbestAd}
-              onSubmitEditing={serbestEkle}
-              placeholder="Yeni ders adı"
-              placeholderTextColor={theme.colors.metinSolgun}
-              style={[styles.girdi, { flex: 1, marginTop: 0 }]}
-            />
-            <Pressable onPress={serbestEkle} style={styles.butonKucuk}>
-              <Text style={styles.butonYazi}>Ekle</Text>
-            </Pressable>
+            <View style={styles.ekleBolum}>
+              <Text style={theme.type.etiket}>Sınav</Text>
+              <TextInput
+                value={sinavAd}
+                onChangeText={setSinavAd}
+                placeholder="Örn. Anadolu Üniversitesi Sınavı"
+                placeholderTextColor={theme.colors.metinSolgun}
+                style={styles.girdi}
+              />
+              <TextInput
+                value={sinavTarih}
+                onChangeText={setSinavTarih}
+                placeholder="Tarih: 2027-06-20 (bilmiyorsan boş bırak)"
+                placeholderTextColor={theme.colors.metinSolgun}
+                style={styles.girdi}
+              />
+              <Pressable onPress={sinavEkle} style={styles.panelButon}>
+                <Text style={styles.butonYazi}>Sınavı ekle</Text>
+              </Pressable>
+            </View>
+
+            <View style={styles.ekleBolum}>
+              <Text style={theme.type.etiket}>Serbest ders</Text>
+              <TextInput
+                value={serbestAd}
+                onChangeText={setSerbestAd}
+                onSubmitEditing={serbestEkle}
+                placeholder="Yeni ders adı"
+                placeholderTextColor={theme.colors.metinSolgun}
+                style={styles.girdi}
+              />
+              <Pressable onPress={serbestEkle} style={styles.panelButon}>
+                <Text style={styles.butonYazi}>Dersi ekle</Text>
+              </Pressable>
+            </View>
           </View>
-        </View>
+        </>
       )}
 
       <Pressable
@@ -396,13 +414,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderWidth: 1,
     borderColor: theme.colors.sinir,
-    marginTop: theme.spacing.sm,
-  },
-  serbestSatir: {
-    flexDirection: "row",
-    gap: theme.spacing.sm,
-    marginTop: theme.spacing.sm,
-    alignItems: "center",
   },
   panelButon: {
     backgroundColor: theme.colors.vurgu,
@@ -410,20 +421,23 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 18,
     alignItems: "center",
-    marginTop: theme.spacing.sm,
-  },
-  butonKucuk: {
-    backgroundColor: theme.colors.vurgu,
-    borderRadius: theme.radius.buton,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
   },
   butonYazi: { fontFamily: theme.fonts.kalin, fontSize: 15, color: "#FFFFFF" },
+  ekleArkaPlan: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: "rgba(45, 40, 35, 0.35)",
+  },
   eklePanel: {
     position: "absolute",
-    right: 24,
-    bottom: 96,
-    width: 300,
+    left: 0,
+    right: 0,
+    bottom: 100,
+    alignSelf: "center",
+    width: 340,
     backgroundColor: theme.colors.kart,
     borderRadius: theme.radius.kart,
     borderWidth: 1,
@@ -435,7 +449,19 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: theme.spacing.sm,
+    gap: theme.spacing.sm,
+  },
+  kapatKutu: {
+    width: 28,
+    height: 28,
+    borderRadius: theme.radius.kucuk,
+    backgroundColor: theme.colors.zeminAlt,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  ekleBolum: {
+    gap: theme.spacing.sm,
+    marginTop: theme.spacing.md,
   },
   fab: {
     position: "absolute",
