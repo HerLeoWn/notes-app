@@ -44,15 +44,22 @@ export default function Notlarim() {
     }
   };
 
+  const sırala = (n) => [...n].sort((a, b) => new Date(b.guncelleme) - new Date(a.guncelleme));
+
   const filtrelenmis = useMemo(() =>
-    notlar.filter(n => n.baslik.toLowerCase().includes(arama.toLowerCase())),
+    sırala(notlar).filter(n => n.baslik.toLowerCase().includes(arama.toLowerCase())),
     [notlar, arama]
   );
 
   return (
     <Sayfa>
       <View style={styles.header}>
-        <Text style={theme.type.baslik}>Notlarım</Text>
+        <View style={styles.headerUst}>
+          <Text style={theme.type.baslik}>Notlarım</Text>
+          <View style={styles.filtreler}>
+            <Text style={styles.filtreMetin}>En yeni</Text>
+          </View>
+        </View>
         <TextInput
           style={styles.arama}
           placeholder="Notlarda ara..."
@@ -65,6 +72,7 @@ export default function Notlarim() {
       {notlar.length === 0 ? (
         <BosDurum
           metin="Henüz not yok. Bir not açıp tuvalde düşünmeye başla."
+          altMetin="Notların burada birikir, tuval üzerinde zihin haritaları oluşturabilirsin."
           aksiyonMetni="İlk notunu oluştur"
           onAksiyon={yeniNot}
         />
@@ -75,18 +83,20 @@ export default function Notlarim() {
           numColumns={2}
           columnWrapperStyle={styles.row}
           renderItem={({ item }) => (
-            <Pressable
-              onPress={() => router.push(`/tuval/${item.id}`)}
-              style={({ pressed }) => [styles.kart, pressed && { opacity: 0.8 }]}
-            >
-              <Text style={theme.type.altBaslik} numberOfLines={2}>
-                {item.baslik}
-              </Text>
-              <Text style={styles.alt}>{new Date(item.guncelleme).toLocaleDateString("tr-TR")}</Text>
-              <Pressable onPress={() => sil(item)} style={styles.silBtn}>
-                <Text style={styles.silYazi}>Sil</Text>
+            <View style={styles.kart}>
+              <Pressable
+                onPress={() => router.push(`/tuval/${item.id}`)}
+                style={styles.kartAna}
+              >
+                <Text style={theme.type.altBaslik} numberOfLines={2}>
+                  {item.baslik}
+                </Text>
+                <Text style={styles.alt}>{new Date(item.guncelleme).toLocaleDateString("tr-TR")}</Text>
               </Pressable>
-            </Pressable>
+              <Pressable onPress={() => sil(item)} style={styles.menuBtn}>
+                <Text style={styles.menuNokta}>···</Text>
+              </Pressable>
+            </View>
           )}
           contentContainerStyle={styles.liste}
         />
@@ -94,9 +104,9 @@ export default function Notlarim() {
 
       {/* FAB - Yeni Not */}
       <Pressable onPress={yeniNot} style={styles.fab}>
-        <Svg width={24} height={24} viewBox="0 0 24 24">
-          <Line x1="12" y1="5" x2="12" y2="19" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" />
-          <Line x1="5" y1="12" x2="19" y2="12" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" />
+        <Svg width={28} height={28} viewBox="0 0 24 24">
+          <Line x1="12" y1="5" x2="12" y2="19" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
+          <Line x1="5" y1="12" x2="19" y2="12" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
         </Svg>
       </Pressable>
     </Sayfa>
@@ -104,7 +114,15 @@ export default function Notlarim() {
 }
 
 const styles = StyleSheet.create({
-  header: { marginBottom: theme.spacing.xl, gap: theme.spacing.sm },
+  header: { marginBottom: theme.spacing.xl, gap: theme.spacing.md },
+  headerUst: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  filtreler: {
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: 4,
+    backgroundColor: theme.colors.zeminAlt,
+    borderRadius: theme.radius.kucuk
+  },
+  filtreMetin: { fontSize: 12, fontFamily: theme.fonts.yari, color: theme.colors.ikincilYumusak },
   arama: {
     backgroundColor: theme.colors.kart,
     padding: theme.spacing.md,
@@ -121,13 +139,14 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.kart,
     borderWidth: 1,
     borderColor: theme.colors.sinir,
-    padding: theme.spacing.md,
     ...theme.shadows.kucuk,
-    gap: theme.spacing.sm,
+    flexDirection: "row",
+    alignItems: "flex-start",
   },
+  kartAna: { flex: 1, padding: theme.spacing.md, gap: theme.spacing.xs },
   alt: { fontFamily: theme.fonts.normal, fontSize: 12, color: theme.colors.metinSolgun },
-  silBtn: { marginTop: "auto", alignSelf: "flex-start", padding: 4 },
-  silYazi: { color: theme.colors.vurguCoral, fontSize: 13, fontFamily: theme.fonts.yari },
+  menuBtn: { padding: theme.spacing.sm },
+  menuNokta: { fontSize: 20, color: theme.colors.ikincilYumusak, fontWeight: "bold" },
   fab: {
     position: "absolute",
     right: 24,
