@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { View, Text, Pressable, StyleSheet, Animated } from "react-native";
 import { router } from "expo-router";
 import Svg, { Circle, Line, Path, Rect } from "react-native-svg";
@@ -38,13 +38,18 @@ function KarshilamaVektoru({ boyut = 76 }) {
 // Geçici şifreyle oturulan hesaplarda _layout.js üzerinden örülen karşılama ekranı
 export default function GeciciKarsilama() {
   const [acik, setAcik] = useState(true);
-  const kaydir = new Animated.Value(0);
+  const kaydir = useRef(new Animated.Value(0)).current;
+
+  // Montta yumuşak beliriş (opacity 0 → 1)
+  useEffect(() => {
+    Animated.timing(kaydir, { toValue: 1, duration: 260, useNativeDriver: true }).start();
+  }, [kaydir]);
 
   const git = (yol) => {
-    Animated.timing(kaydir, { toValue: 1, duration: 220, useNativeDriver: true }).start(() =>
-      setAcik(false)
-    );
-    if (yol) router.push(yol);
+    Animated.timing(kaydir, { toValue: 0, duration: 200, useNativeDriver: true }).start(() => {
+      setAcik(false);
+      if (yol) router.push(yol);
+    });
   };
 
   if (!acik) return null;

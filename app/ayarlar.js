@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { View, Text, TextInput, Pressable, ActivityIndicator, StyleSheet } from "react-native";
-import Svg, { Line, Path } from "react-native-svg";
+import Svg, { Line, Path, Rect } from "react-native-svg";
 import { theme } from "@/theme";
 import Sayfa from "@/shared/components/Sayfa";
 import { useKullanici } from "@/shared/kullanici/KullaniciContext";
