@@ -2,11 +2,12 @@ import { View, Text, Pressable, StyleSheet } from "react-native";
 import { theme } from "@/theme";
 
 // Tek tip boş durum: yumuşak, kesikli kenarlıklı kart + ikincil metin.
-// İsteğe bağlı bir CTA butonu (aksiyon) da gösterilebilir.
-export default function BosDurum({ metin, aksiyonMetni, onAksiyon }) {
+// İsteğe bağlı bir alt metin ve CTA butonu (aksiyon) da gösterilebilir.
+export default function BosDurum({ metin, altMetin, aksiyonMetni, onAksiyon }) {
   return (
     <View style={styles.kutu}>
       <Text style={styles.metin}>{metin}</Text>
+      {altMetin ? <Text style={styles.altMetin}>{altMetin}</Text> : null}
       {aksiyonMetni && (
         <Pressable onPress={onAksiyon} style={styles.buton} accessibilityRole="button">
           <Text style={styles.butonYazi}>{aksiyonMetni}</Text>
@@ -30,6 +31,12 @@ const styles = StyleSheet.create({
     fontFamily: theme.fonts.normal,
     fontSize: 15,
     lineHeight: 22,
+    color: theme.colors.metinSolgun,
+  },
+  altMetin: {
+    fontFamily: theme.fonts.normal,
+    fontSize: 13,
+    lineHeight: 19,
     color: theme.colors.metinSolgun,
   },
   buton: {
