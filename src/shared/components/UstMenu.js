@@ -7,12 +7,13 @@ import {
   Animated,
   Platform,
   useWindowDimensions,
+  useColorScheme,
 } from "react-native";
 import { router, usePathname } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Line, Path, Rect } from "react-native-svg";
 import { theme, temayiSec } from "@/theme";
 import { useKullanici } from "@/shared/kullanici/KullaniciContext";
-import { useColorScheme } from "react-native";
 
 const SEKMELER = [
   { yol: "/", ad: "Bugün" },
@@ -26,6 +27,66 @@ const gizliMi = (yol) =>
   ["/giris"].some((g) => yol === g || yol.startsWith(g + "/"));
 
 const yerel = Platform.OS !== "web";
+
+// Sekmelere ait ince çizgili (stroke) vektör ikonlar — emoji yok, temiz görünüm
+function SekmeIkon({ ad, renk, boyut = 16 }) {
+  const s = {
+    stroke: renk,
+    strokeWidth: 1.8,
+    fill: "none",
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+  };
+  switch (ad) {
+    case "Bugün":
+      return (
+        <Svg width={boyut} height={boyut} viewBox="0 0 24 24">
+          <Rect x="3.5" y="5" width="17" height="15.5" rx="3" {...s} />
+          <Line x1="3.5" y1="10.2" x2="20.5" y2="10.2" {...s} />
+          <Line x1="8.5" y1="3" x2="8.5" y2="7" {...s} />
+          <Line x1="15.5" y1="3" x2="15.5" y2="7" {...s} />
+        </Svg>
+      );
+    case "Notlar":
+      return (
+        <Svg width={boyut} height={boyut} viewBox="0 0 24 24">
+          <Rect x="4.5" y="3" width="15" height="18" rx="2.5" {...s} />
+          <Line x1="8.5" y1="8.5" x2="15.5" y2="8.5" {...s} />
+          <Line x1="8.5" y1="12.5" x2="15.5" y2="12.5" {...s} />
+          <Line x1="8.5" y1="16.5" x2="13" y2="16.5" {...s} />
+        </Svg>
+      );
+    case "Dersler":
+      return (
+        <Svg width={boyut} height={boyut} viewBox="0 0 24 24">
+          <Path
+            d="M12 6.8C10.3 5.2 7.7 4.6 4.5 5.1V18.9C7.7 18.4 10.3 19 12 20.6C13.7 19 16.3 18.4 19.5 18.9V5.1C16.3 4.6 13.7 5.2 12 6.8Z"
+            {...s}
+          />
+          <Line x1="12" y1="6.8" x2="12" y2="20.6" {...s} />
+        </Svg>
+      );
+    case "Aktivite":
+      return (
+        <Svg width={boyut} height={boyut} viewBox="0 0 24 24">
+          <Path d="M3 12h4.2l2.4 5.8 4.6-11.6 2.4 5.8H21" {...s} />
+        </Svg>
+      );
+    default:
+      return null;
+  }
+}
+
+function MenuIkon({ renk, boyut = 20 }) {
+  const s = { stroke: renk, strokeWidth: 2, fill: "none", strokeLinecap: "round" };
+  return (
+    <Svg width={boyut} height={boyut} viewBox="0 0 24 24">
+      <Line x1="4" y1="7.5" x2="20" y2="7.5" {...s} />
+      <Line x1="4" y1="12" x2="20" y2="12" {...s} />
+      <Line x1="4" y1="16.5" x2="20" y2="16.5" {...s} />
+    </Svg>
+  );
+}
 
 export default function UstMenu() {
   const yol = usePathname();
@@ -94,7 +155,16 @@ export default function UstMenu() {
           cikisStil,
         ]}
       >
-        <Text style={[styles.marka, { color: colors.vurgu }]}>NotEs</Text>
+        {/* Marka — tıklanınca ana sayfaya döner */}
+        <Pressable
+          onPress={() => router.replace("/")}
+          accessibilityRole="button"
+          accessibilityLabel="NotEs — ana sayfa"
+          style={({ pressed }) => [pressed && styles.markaBasili]}
+          hitSlop={8}
+        >
+          <Text style={[styles.marka, { color: colors.vurgu }]}>NotEs</Text>
+        </Pressable>
 
         {genis ? (
           <>
@@ -105,25 +175,33 @@ export default function UstMenu() {
                   <Pressable
                     key={s.yol}
                     onPress={() => git(s)}
+                    accessibilityRole="button"
+                    accessibilityLabel={s.ad}
+                    accessibilityState={{ selected: aktif(s) }}
                     style={({ pressed, hovered }) => [
                       styles.sekme,
-                      aktif(s) && [styles.sekmeAktif, { backgroundColor: colors.kart }],
+                      aktif(s) && styles.sekmeAktif,
                       hovered && !aktif(s) && { backgroundColor: colors.kartYukselti },
                       pressed && styles.sekmeBasili,
                     ]}
                     hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
                   >
-                    <Text style={[styles.sekmeYazi, aktif(s) && styles.sekmeYaziAktif]}>
-                      {s.ad}
-                    </Text>
+                    <View style={styles.sekmeIcerik}>
+                      <SekmeIkon ad={s.ad} renk={aktif(s) ? "#FFFFFF" : colors.ikincilYumusak} />
+                      <Text style={[styles.sekmeYazi, aktif(s) && styles.sekmeYaziAktif]}>
+                        {s.ad}
+                      </Text>
+                    </View>
                   </Pressable>
                 ))}
               </View>
             </View>
 
-            {/* Çıkış butonu — ikon olmadan, temiz metin tabanlı pill */}
+            {/* Çıkış butonu — temiz metin tabanlı pill */}
             <Pressable
               onPress={cikis}
+              accessibilityRole="button"
+              accessibilityLabel="Çıkış yap"
               style={({ pressed, hovered }) => [
                 styles.cikisBtn,
                 { borderColor: colors.sinir },
@@ -136,18 +214,23 @@ export default function UstMenu() {
             </Pressable>
           </>
         ) : (
-          <Pressable onPress={() => setAcik((v) => !v)} hitSlop={12} style={styles.acBtn}>
-            <Animated.Text
-              style={[
-                styles.acIkon,
-                { color: colors.ikincil },
-                {
-                  transform: [{ rotate: anim.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "90deg"] }) }],
-                },
-              ]}
+          <Pressable
+            onPress={() => setAcik((v) => !v)}
+            hitSlop={12}
+            style={styles.acBtn}
+            accessibilityRole="button"
+            accessibilityLabel={acik ? "Menüyü kapat" : "Menüyü aç"}
+            accessibilityState={{ expanded: acik }}
+          >
+            <Animated.View
+              style={{
+                transform: [
+                  { rotate: anim.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "90deg"] }) },
+                ],
+              }}
             >
-              ☰
-            </Animated.Text>
+              <MenuIkon renk={colors.ikincil} />
+            </Animated.View>
           </Pressable>
         )}
       </Animated.View>
@@ -173,6 +256,9 @@ export default function UstMenu() {
               <Pressable
                 key={s.yol}
                 onPress={() => git(s)}
+                accessibilityRole="button"
+                accessibilityLabel={s.ad}
+                accessibilityState={{ selected: aktif(s) }}
                 style={({ pressed }) => [
                   styles.panelSatir,
                   aktif(s) && styles.panelAktif,
@@ -180,23 +266,23 @@ export default function UstMenu() {
                 ]}
                 hitSlop={{ top: 4, bottom: 4, left: 8, right: 8 }}
               >
-                <Text
-                  style={[
-                    styles.panelYazi,
-                    aktif(s) && styles.panelYaziAktif,
-                  ]}
-                >
-                  {s.ad}
-                </Text>
+                <View style={styles.panelSatirIcerik}>
+                  <SekmeIkon ad={s.ad} renk={aktif(s) ? colors.vurgu : colors.ikincilSolgun} boyut={18} />
+                  <Text style={[styles.panelYazi, aktif(s) && styles.panelYaziAktif]}>
+                    {s.ad}
+                  </Text>
+                </View>
               </Pressable>
             ))}
             <View style={[styles.ayirac, { backgroundColor: colors.sinir }]} />
+            {/* Çıkış — yumuşak coral buton */}
             <Pressable
               onPress={cikis}
-              style={({ pressed }) => [styles.panelSatir, pressed && styles.panelBasili]}
-              hitSlop={{ top: 4, bottom: 4, left: 8, right: 8 }}
+              accessibilityRole="button"
+              accessibilityLabel="Çıkış yap"
+              style={({ pressed }) => [styles.cikisPanel, pressed && styles.panelBasili]}
             >
-              <Text style={[styles.panelYazi, { color: colors.vurguCoral }]}>Çıkış yap</Text>
+              <Text style={styles.cikisPanelYazi}>Çıkış yap</Text>
             </Pressable>
           </Animated.View>
         </>
@@ -221,6 +307,7 @@ const styles = StyleSheet.create({
     fontSize: 24,
     letterSpacing: -0.5,
   },
+  markaBasili: { opacity: 0.7 },
   // Orta — yüzen pil navigasyon
   navOrta: { flex: 1, alignItems: "center" },
   pil: {
@@ -240,12 +327,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: 999,
   },
-  sekmeAktif: { ...theme.shadows.kucuk },
+  sekmeAktif: {
+    backgroundColor: theme.colors.vurgu,
+    ...theme.shadows.kucuk,
+  },
+  sekmeIcerik: { flexDirection: "row", alignItems: "center", gap: 7 },
   sekmeBasili: {
     transform: [{ scale: 0.96 }],
   },
   sekmeYazi: { fontFamily: theme.fonts.yari, fontSize: 13, color: theme.colors.ikincilYumusak },
-  sekmeYaziAktif: { fontFamily: theme.fonts.kalin, fontSize: 13, color: theme.colors.ikincil },
+  sekmeYaziAktif: { fontFamily: theme.fonts.kalin, fontSize: 13, color: "#FFFFFF" },
   // Sağ — çıkış butonu (metin tabanlı pill)
   cikisBtn: {
     paddingHorizontal: 18,
@@ -266,7 +357,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  acIkon: { fontFamily: theme.fonts.kalin, fontSize: 20 },
   panel: {
     position: "absolute",
     right: theme.spacing.lg,
@@ -283,6 +373,11 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.buton,
     marginHorizontal: theme.spacing.xs,
   },
+  panelSatirIcerik: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
   panelBasili: {
     backgroundColor: theme.colors.sinir,
   },
@@ -295,5 +390,17 @@ const styles = StyleSheet.create({
     height: 1,
     marginVertical: theme.spacing.xs,
     marginHorizontal: theme.spacing.sm,
+  },
+  cikisPanel: {
+    backgroundColor: theme.colors.vurguCoralYumusak,
+    borderRadius: theme.radius.buton,
+    margin: theme.spacing.sm,
+    paddingVertical: 12,
+    alignItems: "center",
+  },
+  cikisPanelYazi: {
+    fontFamily: theme.fonts.kalin,
+    fontSize: 14,
+    color: theme.colors.vurguCoral,
   },
 });

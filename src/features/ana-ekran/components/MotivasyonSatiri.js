@@ -9,7 +9,7 @@ export default function MotivasyonSatiri({ metin, hata }) {
       ) : metin ? (
         <Text style={styles.metin}>{metin}</Text>
       ) : (
-        <ActivityIndicator size="small" color={theme.colors.vurguSari} />
+        <ActivityIndicator size="small" color={theme.colors.vurgu} />
       )}
     </View>
   );
