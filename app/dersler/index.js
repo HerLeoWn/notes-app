@@ -247,68 +247,60 @@ export default function Dersler() {
         </View>
       )}
 
-      {/* Ekleme paneli: hafif karartılmış zemin + FAB'ın hemen üstünde diyalog kartı */}
+      {/* Ekleme paneli: karartmasız, FAB'ın hemen üstünde sabit duran diyalog kartı */}
       {fabAcik && (
-        <>
-          <Pressable
-            style={styles.ekleArkaPlan}
-            onPress={() => setFabAcik(false)}
-            accessibilityRole="button"
-            accessibilityLabel="Paneli kapatmak için dokun"
-          />
-          <View style={styles.eklePanel}>
-            <View style={styles.ekleBaslik}>
-              <Text style={theme.type.altBaslik}>Yeni ekle</Text>
-              <Pressable
-                onPress={() => setFabAcik(false)}
-                style={styles.kapatKutu}
-                accessibilityRole="button"
-                accessibilityLabel="Kapat"
-              >
-                <Svg width={14} height={14} viewBox="0 0 24 24">
-                  <Line x1="7" y1="7" x2="17" y2="17" stroke={theme.colors.ikincilYumusak} strokeWidth="2.5" strokeLinecap="round" />
-                  <Line x1="17" y1="7" x2="7" y2="17" stroke={theme.colors.ikincilYumusak} strokeWidth="2.5" strokeLinecap="round" />
-                </Svg>
-              </Pressable>
-            </View>
-
-            <View style={styles.ekleBolum}>
-              <Text style={theme.type.etiket}>Sınav</Text>
-              <TextInput
-                value={sinavAd}
-                onChangeText={setSinavAd}
-                placeholder="Örn. Anadolu Üniversitesi Sınavı"
-                placeholderTextColor={theme.colors.metinSolgun}
-                style={styles.girdi}
-              />
-              <TextInput
-                value={sinavTarih}
-                onChangeText={setSinavTarih}
-                placeholder="Tarih: 2027-06-20 (bilmiyorsan boş bırak)"
-                placeholderTextColor={theme.colors.metinSolgun}
-                style={styles.girdi}
-              />
-              <Pressable onPress={sinavEkle} style={styles.panelButon}>
-                <Text style={styles.butonYazi}>Sınavı ekle</Text>
-              </Pressable>
-            </View>
-
-            <View style={styles.ekleBolum}>
-              <Text style={theme.type.etiket}>Serbest ders</Text>
-              <TextInput
-                value={serbestAd}
-                onChangeText={setSerbestAd}
-                onSubmitEditing={serbestEkle}
-                placeholder="Yeni ders adı"
-                placeholderTextColor={theme.colors.metinSolgun}
-                style={styles.girdi}
-              />
-              <Pressable onPress={serbestEkle} style={styles.panelButon}>
-                <Text style={styles.butonYazi}>Dersi ekle</Text>
-              </Pressable>
-            </View>
+        <View style={styles.eklePanel}>
+          <View style={styles.ekleBaslik}>
+            <Text style={theme.type.altBaslik}>Yeni ekle</Text>
+            <Pressable
+              onPress={() => setFabAcik(false)}
+              style={styles.kapatKutu}
+              accessibilityRole="button"
+              accessibilityLabel="Kapat"
+            >
+              <Svg width={14} height={14} viewBox="0 0 24 24">
+                <Line x1="7" y1="7" x2="17" y2="17" stroke={theme.colors.ikincilYumusak} strokeWidth="2.5" strokeLinecap="round" />
+                <Line x1="17" y1="7" x2="7" y2="17" stroke={theme.colors.ikincilYumusak} strokeWidth="2.5" strokeLinecap="round" />
+              </Svg>
+            </Pressable>
           </View>
-        </>
+
+          <View style={styles.ekleBolum}>
+            <Text style={theme.type.etiket}>Sınav</Text>
+            <TextInput
+              value={sinavAd}
+              onChangeText={setSinavAd}
+              placeholder="Örn. Anadolu Üniversitesi Sınavı"
+              placeholderTextColor={theme.colors.metinSolgun}
+              style={styles.girdi}
+            />
+            <TextInput
+              value={sinavTarih}
+              onChangeText={setSinavTarih}
+              placeholder="Tarih: 2027-06-20 (bilmiyorsan boş bırak)"
+              placeholderTextColor={theme.colors.metinSolgun}
+              style={styles.girdi}
+            />
+            <Pressable onPress={sinavEkle} style={styles.panelButon}>
+              <Text style={styles.butonYazi}>Sınavı ekle</Text>
+            </Pressable>
+          </View>
+
+          <View style={styles.ekleBolum}>
+            <Text style={theme.type.etiket}>Serbest ders</Text>
+            <TextInput
+              value={serbestAd}
+              onChangeText={setSerbestAd}
+              onSubmitEditing={serbestEkle}
+              placeholder="Yeni ders adı"
+              placeholderTextColor={theme.colors.metinSolgun}
+              style={styles.girdi}
+            />
+            <Pressable onPress={serbestEkle} style={styles.panelButon}>
+              <Text style={styles.butonYazi}>Dersi ekle</Text>
+            </Pressable>
+          </View>
+        </View>
       )}
 
       <Pressable
@@ -423,21 +415,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   butonYazi: { fontFamily: theme.fonts.kalin, fontSize: 15, color: "#FFFFFF" },
-  ekleArkaPlan: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: "rgba(45, 40, 35, 0.35)",
-  },
   eklePanel: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 100,
-    alignSelf: "center",
+    position: "fixed",
+    top: "50%",
+    left: "50%",
+    transform: [{ translateX: "-50%" }, { translateY: "-50%" }],
     width: 340,
+    maxHeight: "85vh",
+    overflowY: "auto",
     backgroundColor: theme.colors.kart,
     borderRadius: theme.radius.kart,
     borderWidth: 1,
