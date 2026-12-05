@@ -141,6 +141,8 @@ export async function semayiKur() {
       );
       ALTER TABLE kullanicilar ADD COLUMN IF NOT EXISTS etiket TEXT;
       ALTER TABLE kullanicilar ADD COLUMN IF NOT EXISTS push_token TEXT;
+      -- Geçici şifreyle oturulan hesaplar; kullanıcı yeni şifre belirleyince FALSE olur
+      ALTER TABLE kullanicilar ADD COLUMN IF NOT EXISTS gecici BOOLEAN NOT NULL DEFAULT FALSE;
       UPDATE kullanicilar SET etiket = ((1000 + FLOOR(RANDOM() * 9000))::int)::text WHERE etiket IS NULL;
 
       ALTER TABLE calisma_odalari ADD COLUMN IF NOT EXISTS kisisel BOOLEAN NOT NULL DEFAULT FALSE;

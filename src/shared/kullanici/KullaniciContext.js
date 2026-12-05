@@ -56,6 +56,15 @@ export function KullaniciProvider({ children }) {
     [oturumuKaydet]
   );
 
+  // Şifre yenilendiğinde cihazdaki gecici işareti de düşer, karşılama ekranı kapanır
+  const sifreDegistir = useCallback(
+    async (eskisifre, yenisifre) => {
+      await api.sifreDegistir(eskisifre, yenisifre);
+      setKullanici((k) => (k ? { ...k, gecici: false } : k));
+    },
+    []
+  );
+
   // Önce sunucudaki oturumu kapatır, sonra cihazdan siler
   const cikisYap = useCallback(async () => {
     await api.cikis().catch(() => {});
@@ -63,7 +72,7 @@ export function KullaniciProvider({ children }) {
   }, [oturumuTemizle]);
 
   return (
-    <KullaniciContext.Provider value={{ kullanici, yukleniyor, girisYap, kayitOl, cikisYap }}>
+    <KullaniciContext.Provider value={{ kullanici, yukleniyor, girisYap, kayitOl, sifreDegistir, cikisYap }}>
       {children}
     </KullaniciContext.Provider>
   );

@@ -5,23 +5,7 @@ import Sayfa from "@/shared/components/Sayfa";
 import { useKullanici } from "@/shared/kullanici/KullaniciContext";
 import { api } from "@/services/api";
 import { onayAl } from "@/shared/onayAl";
-
-// Şifre gücü: 4 kriter, her biri bir seviye kazandırır (4 = çok güçlü)
-const KRITERLER = [
-  { ad: "8+ karakter", kontrol: (s) => s.length >= 8 },
-  { ad: "Büyük harf", kontrol: (s) => /[A-ZÇĞİÖŞÜ]/.test(s) },
-  { ad: "Küçük harf", kontrol: (s) => /[a-zçğıöşü]/.test(s) },
-  { ad: "Rakam", kontrol: (s) => /\d/.test(s) },
-];
-const sifrePuani = (s) => KRITERLER.filter((k) => k.kontrol(s)).length;
-const SEVIYE_YAZILARI = ["Çok zayıf", "Zayıf", "Orta", "Güçlü", "Çok güçlü"];
-const SEVIYE_RENKLERI = [
-  theme.colors.vurguCoral,
-  theme.colors.vurguCoral,
-  theme.colors.vurguAmber,
-  theme.colors.basari,
-  theme.colors.basari,
-];
+import { KRITERLER, sifrePuani, SEVIYE_YAZILARI, SEVIYE_RENKLERI } from "@/shared/sifreGucu";
 
 export default function Giris() {
   const { girisYap, kayitOl } = useKullanici();

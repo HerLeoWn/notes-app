@@ -11,7 +11,7 @@ import {
 } from "react-native";
 import { router, usePathname } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Line, Path, Rect } from "react-native-svg";
+import Svg, { Line, Path, Rect, Circle } from "react-native-svg";
 import { theme, temayiSec } from "@/theme";
 import { useKullanici } from "@/shared/kullanici/KullaniciContext";
 
@@ -84,6 +84,20 @@ function MenuIkon({ renk, boyut = 20 }) {
       <Line x1="4" y1="7.5" x2="20" y2="7.5" {...s} />
       <Line x1="4" y1="12" x2="20" y2="12" {...s} />
       <Line x1="4" y1="16.5" x2="20" y2="16.5" {...s} />
+    </Svg>
+  );
+}
+
+// Dişli ayarlar ikonu
+function AyarlarIkon({ renk, boyut = 16 }) {
+  const s = { stroke: renk, strokeWidth: 1.8, fill: "none", strokeLinecap: "round", strokeLinejoin: "round" };
+  return (
+    <Svg width={boyut} height={boyut} viewBox="0 0 24 24">
+      <Circle cx="12" cy="12" r="3.2" {...s} />
+      <Path
+        d="M12 3.2l1.1 2.4a6.6 6.6 0 0 1 2.3.9l2.5-.5 1.6 2.8-1.5 2a6.6 6.6 0 0 1 0 2.2l1.5 2-1.6 2.8-2.5-.5a6.6 6.6 0 0 1-2.3.9L12 20.8 10.9 18.4a6.6 6.6 0 0 1-2.3-.9L6.1 18l-1.6-2.8 1.5-2a6.6 6.6 0 0 1 0-2.2l-1.5-2 1.6-2.8 2.5.5a6.6 6.6 0 0 1 2.3-.9Z"
+        {...s}
+      />
     </Svg>
   );
 }
@@ -197,7 +211,24 @@ export default function UstMenu() {
               </View>
             </View>
 
-            {/* Çıkış butonu — temiz metin tabanlı pill */}
+            {/* Sağ küme: Ayarlar + Çıkış */}
+            <View style={styles.sagKume}>
+              <Pressable
+                onPress={() => router.push("/ayarlar")}
+                accessibilityRole="button"
+                accessibilityLabel="Ayarlar"
+                style={({ pressed, hovered }) => [
+                  styles.cikisBtn,
+                  { borderColor: colors.sinir },
+                  hovered && { backgroundColor: colors.kartYukselti },
+                  pressed && styles.sekmeBasili,
+                ]}
+                hitSlop={{ top: 6, bottom: 6, left: 8, right: 8 }}
+              >
+                <AyarlarIkon renk={colors.ikincilYumusak} />
+              </Pressable>
+
+              {/* Çıkış butonu — temiz metin tabanlı pill */}
             <Pressable
               onPress={cikis}
               accessibilityRole="button"
@@ -212,6 +243,7 @@ export default function UstMenu() {
             >
               <Text style={styles.cikisYazi}>Çıkış</Text>
             </Pressable>
+            </View>
           </>
         ) : (
           <Pressable
@@ -275,6 +307,22 @@ export default function UstMenu() {
               </Pressable>
             ))}
             <View style={[styles.ayirac, { backgroundColor: colors.sinir }]} />
+            {/* Ayarlar — dişli ikonlu satır */}
+            <Pressable
+              onPress={() => {
+                setAcik(false);
+                router.push("/ayarlar");
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Ayarlar"
+              style={({ pressed }) => [styles.panelSatir, pressed && styles.panelBasili]}
+              hitSlop={{ top: 4, bottom: 4, left: 8, right: 8 }}
+            >
+              <View style={styles.panelSatirIcerik}>
+                <AyarlarIkon renk={colors.ikincilSolgun} boyut={18} />
+                <Text style={styles.panelYazi}>Ayarlar</Text>
+              </View>
+            </Pressable>
             {/* Çıkış — yumuşak coral buton */}
             <Pressable
               onPress={cikis}
@@ -337,6 +385,12 @@ const styles = StyleSheet.create({
   },
   sekmeYazi: { fontFamily: theme.fonts.yari, fontSize: 13, color: theme.colors.ikincilYumusak },
   sekmeYaziAktif: { fontFamily: theme.fonts.kalin, fontSize: 13, color: "#FFFFFF" },
+  // Sağ küme: Ayarlar + Çıkış pill
+  sagKume: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.sm,
+  },
   // Sağ — çıkış butonu (metin tabanlı pill)
   cikisBtn: {
     paddingHorizontal: 18,

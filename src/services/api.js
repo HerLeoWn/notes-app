@@ -51,6 +51,7 @@ export const api = {
   cikis: () => istek("/auth/cikis", "POST"),
   ben: () => istek("/auth/ben"),
   sifreSifirla: (ad) => istek("/auth/sifre-sifirla", "POST", { ad }),
+  sifreDegistir: (eskisifre, yenisifre) => istek("/auth/sifre-degistir", "POST", { eskisifre, yenisifre }),
   pushTokenKaydet: (token) => istek("/auth/push", "POST", { token }),
 
   // Motivasyon

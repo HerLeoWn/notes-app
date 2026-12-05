@@ -42,7 +42,10 @@ router.post("/kayit", async (req, res) => {
   );
 
   const kullanici = rows[0];
-  res.status(201).json({ token: await oturumAc(kullanici.id), kullanici });
+  res.status(201).json({
+    token: await oturumAc(kullanici.id),
+    kullanici: { ...kullanici, gecici: false },
+  });
 });
 
 router.post("/giris", async (req, res) => {
@@ -50,7 +53,7 @@ router.post("/giris", async (req, res) => {
   if (girdi.hata) return res.status(400).json({ hata: girdi.hata });
 
   const { rows } = await sorgu(
-    "SELECT id, ad, etiket, sifre_hash FROM kullanicilar WHERE LOWER(ad) = LOWER($1)",
+    "SELECT id, ad, etiket, sifre_hash, gecici FROM kullanicilar WHERE LOWER(ad) = LOWER($1)",
     [girdi.ad]
   );
   const kayit = rows[0];
@@ -59,7 +62,7 @@ router.post("/giris", async (req, res) => {
 
   res.json({
     token: await oturumAc(kayit.id),
-    kullanici: { id: kayit.id, ad: kayit.ad, etiket: kayit.etiket },
+    kullanici: { id: kayit.id, ad: kayit.ad, etiket: kayit.etiket, gecici: kayit.gecici ?? false },
   });
 });
 
@@ -76,10 +79,56 @@ router.post("/sifre-sifirla", async (req, res) => {
   const set = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
   const gecici = "NE-" + Array.from(randomBytes(6)).map((b) => set[b % set.length]).join("");
   const hash = await sifreHashle(gecici);
-  await sorgu("UPDATE kullanicilar SET sifre_hash = $1 WHERE id = $2", [hash, rows[0].id]);
+  await sorgu("UPDATE kullanicilar SET sifre_hash = $1, gecici = TRUE WHERE id = $2", [hash, rows[0].id]);
   await sorgu("DELETE FROM oturumlar WHERE kullanici_id = $1", [rows[0].id]);
 
   res.json({ gecici });
+});
+
+// Şifre gücü: en az 8 karakter + 4 kriterden en az ikisi (büyük, küçük, rakam)
+function sifreGucUnle(sifre) {
+  if (sifre.length < 8) return "Şifre en az 8 karakter olmalı";
+  const puan =
+    /[A-ZÇĞİÖŞÜ]/.test(sifre) +
+    /[a-zçğıöşü]/.test(sifre) +
+    /\d/.test(sifre);
+  if (puan < 2) {
+    return "Şifre en az 8 karakter olmalı ve büyük + küçük harf, rakam kriterlerinden en az ikisini içermeli";
+  }
+  return null;
+}
+
+// Oturum açıkken şifre yenileme: eski şifre doğruysa yeni şifre kurulur,
+// geçici durum kalkar ve diğer cihazlardaki oturumlar kapanır
+router.post("/sifre-degistir", async (req, res) => {
+  if (!req.kullaniciId) return res.status(401).json({ hata: "Oturum yok", oturumSuz: true });
+  const eski = String(req.body?.eskisifre ?? "");
+  const yeni = String(req.body?.yenisifre ?? "");
+  if (!eski || !yeni) return res.status(400).json({ hata: "Eski ve yeni şifre gerekli" });
+
+  const gucHata = sifreGucUnle(yeni);
+  if (gucHata) return res.status(400).json({ hata: gucHata });
+
+  const { rows } = await sorgu(
+    "SELECT sifre_hash FROM kullanicilar WHERE id = $1",
+    [req.kullaniciId]
+  );
+  const kayit = rows[0];
+  if (!kayit || !(await sifreDogrula(eski, kayit.sifre_hash))) {
+    return res.status(400).json({ hata: "Eski şifre hatalı" });
+  }
+
+  const hash = await sifreHashle(yeni);
+  await sorgu(
+    "UPDATE kullanicilar SET sifre_hash = $1, gecici = FALSE WHERE id = $2",
+    [hash, req.kullaniciId]
+  );
+  // Eski oturumlar düşsün; bu oturum hariç
+  await sorgu(
+    "DELETE FROM oturumlar WHERE kullanici_id = $1 AND token <> $2",
+    [req.kullaniciId, req.oturumToken]
+  );
+  res.json({ ok: true });
 });
 
 router.post("/cikis", async (req, res) => {
@@ -93,7 +142,9 @@ router.get("/ben", async (req, res) => {
   if (!req.kullaniciId) {
     return res.status(401).json({ hata: "Oturum yok", oturumSuz: true });
   }
-  const { rows } = await sorgu("SELECT id, ad, etiket FROM kullanicilar WHERE id = $1", [req.kullaniciId]);
+  const { rows } = await sorgu("SELECT id, ad, etiket, gecici FROM kullanicilar WHERE id = $1", [
+    req.kullaniciId,
+  ]);
   if (!rows[0]) return res.status(401).json({ hata: "Oturum geçersiz", oturumSuz: true });
   res.json(rows[0]);
 });

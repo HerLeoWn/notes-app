@@ -19,6 +19,7 @@ import UstMenu from "@/shared/components/UstMenu";
 import OzetPaneli from "@/features/calisma/components/OzetPaneli";
 import MolaPerdesi from "@/features/calisma/components/MolaPerdesi";
 import { pushKaydet } from "@/shared/push/pushKaydet";
+import GeciciKarsilama from "@/shared/components/GeciciKarsilama";
 
 function Yukleniyor() {
   return (
@@ -59,6 +60,8 @@ function Kabuk() {
       {kullanici && calisma?.molaVeri && (
         <MolaPerdesi kalan={calisma.molaVeri.kalan} onKapat={calisma.molaKapat} />
       )}
+      {/* Geçici şifreyle oturulan hesaplarda bir kez gösterilen karşılama ekranı */}
+      {kullanici?.gecici === true && <GeciciKarsilama />}
     </View>
   );
 }
