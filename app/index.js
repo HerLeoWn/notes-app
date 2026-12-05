@@ -299,7 +299,7 @@ export default function AnaEkran() {
 
 const styles = StyleSheet.create({
   ustBosluk: { marginTop: 6 },
-  bolum: { marginTop: theme.spacing.xl },
+  bolum: { marginTop: theme.spacing.xl, gap: theme.spacing.md },
   uyari: {
     fontFamily: theme.fonts.normal,
     fontSize: 14,
@@ -314,7 +314,7 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.sinir,
     padding: theme.spacing.md,
     gap: 4,
-    marginTop: theme.spacing.xl,
+    marginBottom: theme.spacing.md,
     ...theme.shadows.kucuk,
   },
   tarihYazi: {
@@ -323,7 +323,7 @@ const styles = StyleSheet.create({
     color: theme.colors.ikincil,
   },
   // Hızlı işlem satırları
-  kisaKart: { gap: theme.spacing.sm },
+  kisaKart: { gap: theme.spacing.md },
   kisaSatir: {
     flexDirection: "row",
     alignItems: "center",
