@@ -44,7 +44,7 @@ export default function Iskelet({ satirSayisi = 3 }) {
 }
 
 const styles = StyleSheet.create({
-  kapsayici: { gap: theme.spacing.sm, marginTop: theme.spacing.sm },
+  kapsayici: { gap: theme.spacing.sm },
   kart: {
     flexDirection: "row",
     alignItems: "center",

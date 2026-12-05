@@ -34,7 +34,6 @@ export default function TekrarListesi({ tekrarlar, onTamam, onBosTikla }) {
 
 const styles = StyleSheet.create({
   bosKutu: {
-    marginTop: theme.spacing.sm,
     backgroundColor: theme.colors.kart,
     borderRadius: theme.radius.buton,
     padding: theme.spacing.md,
@@ -51,7 +50,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   bosButonYazi: { fontFamily: theme.fonts.kalin, fontSize: 14, color: "#FFFFFF" },
-  liste: { marginTop: theme.spacing.sm, gap: theme.spacing.sm },
+  liste: { gap: theme.spacing.sm },
   satir: {
     flexDirection: "row",
     alignItems: "center",

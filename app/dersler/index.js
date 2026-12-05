@@ -109,12 +109,20 @@ export default function Dersler() {
     <Sayfa>
       <Text style={theme.type.baslik}>Derslerim</Text>
 
-      {/* Hedef sınav: geri sayım + sınav derslerinin genel ilerlemesi */}
-      <View style={styles.bolum}>
-        <Text style={theme.type.altBaslik}>Hedef sınavın</Text>
-        <SinavGeriSayim sinavlar={veri.sinavlar} />
-        {genel.toplam > 0 && <IlerlemeCubugu tamam={genel.tamam} toplam={genel.toplam} />}
-      </View>
+      {/* Hedef sınav: geri sayım + genel ilerleme. Boşken bu bölüm gizlenir, CTA gösterilir */}
+      {!bos && (
+        <View style={styles.bolum}>
+          <Text style={theme.type.altBaslik}>Hedef sınavın</Text>
+          <SinavGeriSayim sinavlar={veri.sinavlar} />
+          {genel.toplam > 0 && (
+            <IlerlemeCubugu
+              tamam={genel.tamam}
+              toplam={genel.toplam}
+              hepsiMetni="Tüm konular tamamlandı"
+            />
+          )}
+        </View>
+      )}
 
       {bos ? (
         <View style={styles.icerikAlt}>
@@ -179,7 +187,12 @@ export default function Dersler() {
                           {acik && (
                             <View style={styles.sinavIc}>
                               {toplamD > 0 && (
-                                <IlerlemeCubugu tamam={tamamD} toplam={toplamD} />
+                                <IlerlemeCubugu
+                                  tamam={tamamD}
+                                  toplam={toplamD}
+                                  hepsiMetni="Bu sınavın konuları tamamlandı"
+                                  duz
+                                />
                               )}
                               <DersEkleFormu
                                 mevcutGruplar={gruplar}
@@ -216,14 +229,16 @@ export default function Dersler() {
                   {serbestDersler.length === 0 ? (
                     <Text style={styles.soluk}>Serbest ders yok.</Text>
                   ) : (
-                    serbestDersler.map((d) => (
-                      <DersKarti
-                        key={d.id}
-                        ders={d}
-                        onAc={() => router.push(`/dersler/${d.id}`)}
-                        onSil={() => dersSil(d)}
-                      />
-                    ))
+                    <View style={styles.serbestListe}>
+                      {serbestDersler.map((d) => (
+                        <DersKarti
+                          key={d.id}
+                          ders={d}
+                          onAc={() => router.push(`/dersler/${d.id}`)}
+                          onSil={() => dersSil(d)}
+                        />
+                      ))}
+                    </View>
                   )}
                 </View>
               </View>
@@ -347,7 +362,6 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.kart,
     borderWidth: 1,
     borderColor: theme.colors.sinir,
-    marginTop: theme.spacing.md,
     overflow: "hidden",
   },
   sinavBaslik: {
@@ -367,11 +381,11 @@ const styles = StyleSheet.create({
   },
   sinavIc: {
     padding: theme.spacing.md,
-    paddingTop: 0,
     borderTopWidth: 1,
     borderTopColor: theme.colors.sinir,
+    gap: theme.spacing.md,
   },
-  grup: { marginTop: theme.spacing.md },
+  grup: { gap: theme.spacing.sm },
   girdi: {
     fontFamily: theme.fonts.normal,
     fontSize: 16,
@@ -439,10 +453,10 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.kart,
     borderRadius: theme.radius.buton,
     padding: theme.spacing.md,
-    marginTop: theme.spacing.sm,
     borderWidth: 1,
     borderColor: theme.colors.sinir,
   },
+  serbestListe: { gap: theme.spacing.sm },
   dersKartUst: { flexDirection: "row", alignItems: "center", gap: theme.spacing.sm },
   dersAd: { fontFamily: theme.fonts.yari, fontSize: 16, color: theme.colors.ikincil },
   dersAlt: {

@@ -53,7 +53,7 @@ export default function GorevListesi({ gorevler, onEkle, onDurum, onSil }) {
 
 const styles = StyleSheet.create({
   gecmis: { fontFamily: theme.fonts.normal, fontSize: 12, color: theme.colors.metinSolgun },
-  girisSatiri: { flexDirection: "row", gap: theme.spacing.sm, marginTop: theme.spacing.sm },
+  girisSatiri: { flexDirection: "row", gap: theme.spacing.sm },
   girdi: {
     flex: 1,
     fontFamily: theme.fonts.normal,

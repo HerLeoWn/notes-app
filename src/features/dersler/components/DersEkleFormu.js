@@ -4,6 +4,8 @@ import { theme } from "@/theme";
 
 // Grup adı serbest yazılır, önceki gruplar tek dokunuşla seçilebilir.
 // Ders listesi her satıra bir ders olacak şekilde yazılır.
+// Form, sınav kartının içine gömüldüğü için kenarlıksız, hafif çökmüş
+// bir bölge olarak çizilir; zemin tonu girdiler kendiliğinden kontrast sağlar.
 export default function DersEkleFormu({ mevcutGruplar, onEkle }) {
   const [grup, setGrup] = useState("");
   const [metin, setMetin] = useState("");
@@ -60,12 +62,9 @@ export default function DersEkleFormu({ mevcutGruplar, onEkle }) {
 
 const styles = StyleSheet.create({
   kart: {
-    backgroundColor: theme.colors.kart,
+    backgroundColor: theme.colors.zeminAlt,
     borderRadius: theme.radius.kart,
     padding: theme.spacing.md,
-    marginTop: theme.spacing.md,
-    borderWidth: 1,
-    borderColor: theme.colors.sinir,
   },
   girdi: {
     fontFamily: theme.fonts.normal,

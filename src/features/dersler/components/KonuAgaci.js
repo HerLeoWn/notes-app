@@ -17,12 +17,18 @@ function KonuSatiri({ konu, derinlik, eylemler }) {
 
   const notAc = async () => {
     try {
-      // Backend'e konu başlığını da gönder ki "Adsız Not" olmasın
-      const n = await api.notEkle({ konuId: konu.id, baslik: konu.ad });
-      router.push({
-        pathname: `/tuval/${n.id}`,
-        params: { baslik: konu.ad }
-      });
+      // Önce bu konuya bağlı mevcut notu ara: varsa onu aç, yoksa oluştur.
+      // Böylece ikinci tıkta bomboş tuval yerine kaydedilen not görünür.
+      const notlar = await api.notlar();
+      const mevcut = notlar.find(
+        (n) => n.konu_id != null && String(n.konu_id) === String(konu.id)
+      );
+      if (mevcut) {
+        router.push({ pathname: `/tuval/${mevcut.id}`, params: { baslik: mevcut.baslik } });
+      } else {
+        const n = await api.notEkle({ konuId: konu.id, baslik: konu.ad });
+        router.push({ pathname: `/tuval/${n.id}`, params: { baslik: konu.ad } });
+      }
     } catch (e) {
       eylemler.onHata?.(e.message);
     }

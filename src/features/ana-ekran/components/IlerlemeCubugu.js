@@ -1,15 +1,18 @@
 import { View, Text, StyleSheet } from "react-native";
 import { theme } from "@/theme";
 
-export default function IlerlemeCubugu({ tamam, toplam }) {
+// duz: kart çerçevesi olmadan, içinde bulunduğu yüzeye oturur (örn. sınav kartı içi)
+export default function IlerlemeCubugu({ tamam, toplam, hepsiMetni, duz }) {
   const oran = toplam === 0 ? 0 : tamam / toplam;
   const hepsiBitti = toplam > 0 && tamam === toplam;
 
   return (
-    <View style={styles.kart}>
+    <View style={[styles.kart, duz && styles.duz]}>
       <View style={styles.satir}>
         <Text style={styles.metin}>
-          {hepsiBitti ? "Bugünün hepsi tamam, harika!" : `${tamam} / ${toplam} tamamlandı`}
+          {hepsiBitti
+            ? hepsiMetni ?? "Bugünün hepsi tamam, harika!"
+            : `${tamam} / ${toplam} tamamlandı`}
         </Text>
         <Text style={styles.yuzde}>{Math.round(oran * 100)}%</Text>
       </View>
@@ -25,10 +28,10 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.kart,
     borderRadius: theme.radius.buton,
     padding: theme.spacing.md,
-    marginTop: theme.spacing.md,
     borderWidth: 1,
     borderColor: theme.colors.sinir,
   },
+  duz: { backgroundColor: "transparent", borderWidth: 0, padding: 0 },
   satir: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   metin: { fontFamily: theme.fonts.yari, fontSize: 15, color: theme.colors.ikincil },
   yuzde: { fontFamily: theme.fonts.kalin, fontSize: 15, color: theme.colors.vurgu },

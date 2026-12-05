@@ -30,7 +30,6 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.kart,
     borderRadius: theme.radius.kart,
     padding: theme.spacing.lg,
-    marginTop: theme.spacing.md,
     borderWidth: 1,
     borderColor: theme.colors.sinir,
   },

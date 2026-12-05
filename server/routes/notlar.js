@@ -29,7 +29,7 @@ async function konuSahibiMi(konuId, kullaniciId) {
 // Yalnızca kendi notların listelenir
 router.get("/", async (req, res) => {
   const { rows } = await sorgu(
-    `SELECT n.id, n.baslik, n.olusturma, n.guncelleme, k.ad AS sahibi
+    `SELECT n.id, n.baslik, n.olusturma, n.guncelleme, n.konu_id, k.ad AS sahibi
      FROM notlar n
      JOIN kullanicilar k ON k.id = n.kullanici_id
      WHERE n.kullanici_id = $1

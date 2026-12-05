@@ -6,13 +6,16 @@ import { api } from "@/services/api";
 import { useToast } from "@/shared/toast/ToastContext";
 import { onayAl } from "@/shared/onayAl";
 import Sayfa from "@/shared/components/Sayfa";
+import BosDurum from "@/shared/components/BosDurum";
+import IlerlemeCubugu from "@/features/ana-ekran/components/IlerlemeCubugu";
 import KonuAgaci from "@/features/dersler/components/KonuAgaci";
-import { konuAgaci } from "@/features/dersler/utils";
+import { konuAgaci, sinaviKalanGun, aciliyet } from "@/features/dersler/utils";
 
 export default function DersDetay() {
   const { id } = useLocalSearchParams();
   const toast = useToast();
   const [ders, setDers] = useState(null);
+  const [sinavlar, setSinavlar] = useState([]);
   const [konular, setKonular] = useState([]);
   const [yeniKonu, setYeniKonu] = useState("");
 
@@ -20,6 +23,7 @@ export default function DersDetay() {
     try {
       const [d, k] = await Promise.all([api.dersler(), api.konular(id)]);
       setDers(d.dersler.find((x) => String(x.id) === String(id)) ?? null);
+      setSinavlar(d.sinavlar ?? []);
       setKonular(k);
     } catch (e) {
       toast(e.message, "hata");
@@ -61,40 +65,77 @@ export default function DersDetay() {
 
   const geri = () => (router.canGoBack() ? router.back() : router.replace("/dersler"));
 
+  // Dersi barındıran sınav (varsa): rozette ad + kalan gün, aciliyete göre renkli
+  const sinav = ders ? sinavlar.find((s) => String(s.id) === String(ders.sinav_id)) : null;
+  const sinavKalan = sinav ? sinaviKalanGun(sinav.tarih) : null;
+  const sinavAcil = aciliyet(sinavKalan);
+  const sinavYazi =
+    sinavKalan === null
+      ? "tarih girilmedi"
+      : sinavKalan < 0
+      ? "tarihi geçti"
+      : sinavKalan === 0
+      ? "bugün"
+      : `${sinavKalan} gün kaldı`;
+
   return (
     <Sayfa>
       <View style={styles.ust}>
         <Pressable onPress={geri}>
           <Text style={styles.geri}>← Derslerim</Text>
         </Pressable>
+        {sinav && (
+          <View style={styles.sinavChip}>
+            <Text
+              style={[
+                styles.sinavChipYazi,
+                sinavAcil === "acil" && { color: theme.colors.vurguCoral },
+                sinavAcil === "yakin" && { color: theme.colors.vurguAmber },
+              ]}
+            >
+              Sınav: {sinav.ad} · {sinavYazi}
+            </Text>
+          </View>
+        )}
       </View>
 
-      <Text style={theme.type.baslik}>{ders?.ad ?? "Ders bulunamadı"}</Text>
+      <View style={styles.baslikAlani}>
+        <Text style={theme.type.baslik}>{ders?.ad ?? "Ders bulunamadı"}</Text>
+        {ders && ders.toplam > 0 && (
+          <IlerlemeCubugu
+            tamam={ders.tamam}
+            toplam={ders.toplam}
+            hepsiMetni="Bu dersin tüm konuları tamamlandı"
+          />
+        )}
+      </View>
+
       {ders && (
-        <Text style={[theme.type.govde, styles.soluk]}>
-          {ders.tamam} / {ders.toplam} konu tamamlandı
-        </Text>
+        <View style={styles.satir}>
+          <TextInput
+            value={yeniKonu}
+            onChangeText={setYeniKonu}
+            onSubmitEditing={kokEkle}
+            placeholder="Yeni konu ekle"
+            placeholderTextColor={theme.colors.metinSolgun}
+            style={styles.girdi}
+          />
+          <Pressable onPress={kokEkle} style={styles.buton}>
+            <Text style={styles.butonYazi}>Ekle</Text>
+          </Pressable>
+        </View>
       )}
-
-      <View style={styles.satir}>
-        <TextInput
-          value={yeniKonu}
-          onChangeText={setYeniKonu}
-          onSubmitEditing={kokEkle}
-          placeholder="Yeni konu ekle"
-          placeholderTextColor={theme.colors.metinSolgun}
-          style={styles.girdi}
-        />
-        <Pressable onPress={kokEkle} style={styles.buton}>
-          <Text style={styles.butonYazi}>Ekle</Text>
-        </Pressable>
-      </View>
 
       <View style={styles.bolum}>
         {konular.length === 0 ? (
-          <Text style={[theme.type.govde, styles.soluk]}>
-            Henüz konu yok. Yukarıdan ilk konunu ekle, sonra her konunun altına alt konular açabilirsin.
-          </Text>
+          <BosDurum
+            metin={ders ? "Bu derse henüz konu eklemedin." : "Bu dersi bulamadın."}
+            altMetin={
+              ders
+                ? "Yukarıdaki alandan ilk konunu ekle; sonra her konunun altına alt konular açabilirsin."
+                : "Derslerim listesinden başka bir derse geçebilirsin."
+            }
+          />
         ) : (
           <KonuAgaci agac={konuAgaci(konular)} eylemler={eylemler} />
         )}
@@ -104,10 +145,27 @@ export default function DersDetay() {
 }
 
 const styles = StyleSheet.create({
-  ust: { flexDirection: "row", marginBottom: theme.spacing.md },
+  ust: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: theme.spacing.md,
+  },
   geri: { fontFamily: theme.fonts.yari, fontSize: 16, color: theme.colors.metinSolgun },
-  soluk: { color: theme.colors.metinSolgun, marginTop: 4 },
-  satir: { flexDirection: "row", gap: theme.spacing.sm, marginTop: theme.spacing.md, alignItems: "center" },
+  sinavChip: {
+    backgroundColor: theme.colors.zeminAlt,
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  sinavChipYazi: { fontFamily: theme.fonts.yari, fontSize: 13, color: theme.colors.metinSolgun },
+  baslikAlani: { gap: theme.spacing.md },
+  satir: {
+    flexDirection: "row",
+    gap: theme.spacing.sm,
+    marginTop: theme.spacing.lg,
+    alignItems: "center",
+  },
   girdi: {
     flex: 1,
     fontFamily: theme.fonts.normal,
