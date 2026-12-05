@@ -18,16 +18,16 @@ async function oturumAc(kullaniciId) {
   return token;
 }
 
-function girdiyiKontrolEt(req) {
+function girdiyiKontrolEt(req, asgariSifre = 6) {
   const ad = String(req.body?.ad ?? "").trim();
   const sifre = String(req.body?.sifre ?? "");
   if (ad.length < 2 || ad.length > 30) return { hata: "Ad 2 ile 30 karakter arasında olmalı" };
-  if (sifre.length < 6) return { hata: "Şifre en az 6 karakter olmalı" };
+  if (sifre.length < asgariSifre) return { hata: `Şifre en az ${asgariSifre} karakter olmalı` };
   return { ad, sifre };
 }
 
 router.post("/kayit", async (req, res) => {
-  const girdi = girdiyiKontrolEt(req);
+  const girdi = girdiyiKontrolEt(req, 8);
   if (girdi.hata) return res.status(400).json({ hata: girdi.hata });
 
   const mevcut = await sorgu("SELECT id FROM kullanicilar WHERE LOWER(ad) = LOWER($1)", [girdi.ad]);
@@ -61,6 +61,25 @@ router.post("/giris", async (req, res) => {
     token: await oturumAc(kayit.id),
     kullanici: { id: kayit.id, ad: kayit.ad, etiket: kayit.etiket },
   });
+});
+
+// Şifre unuttum: e-posta altyapısı olmadığı için hesaba tek seferlik geçici şifre üretir.
+// Eski oturumlar da kapatılır; ilk girişte kullanıcı yeni şifreyi belirler.
+router.post("/sifre-sifirla", async (req, res) => {
+  if (req.kullaniciId) return res.status(400).json({ hata: "Zaten oturum açmışsın" });
+  const ad = String(req.body?.ad ?? "").trim();
+  if (ad.length < 2 || ad.length > 30) return res.status(400).json({ hata: "Ad 2 ile 30 karakter arasında olmalı" });
+
+  const { rows } = await sorgu("SELECT id FROM kullanicilar WHERE LOWER(ad) = LOWER($1)", [ad]);
+  if (!rows[0]) return res.status(404).json({ hata: "Bu isimle bir hesap bulunamadı" });
+
+  const set = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  const gecici = "NE-" + Array.from(randomBytes(6)).map((b) => set[b % set.length]).join("");
+  const hash = await sifreHashle(gecici);
+  await sorgu("UPDATE kullanicilar SET sifre_hash = $1 WHERE id = $2", [hash, rows[0].id]);
+  await sorgu("DELETE FROM oturumlar WHERE kullanici_id = $1", [rows[0].id]);
+
+  res.json({ gecici });
 });
 
 router.post("/cikis", async (req, res) => {
