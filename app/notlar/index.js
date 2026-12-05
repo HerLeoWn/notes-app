@@ -1,5 +1,5 @@
-import { useCallback, useState } from "react";
-import { View, Text, Pressable, StyleSheet } from "react-native";
+import { useCallback, useState, useMemo } from "react";
+import { View, Text, Pressable, StyleSheet, TextInput, FlatList } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { theme } from "@/theme";
 import { api } from "@/services/api";
@@ -7,10 +7,12 @@ import { useToast } from "@/shared/toast/ToastContext";
 import { onayAl } from "@/shared/onayAl";
 import Sayfa from "@/shared/components/Sayfa";
 import BosDurum from "@/shared/components/BosDurum";
+import Svg, { Path, Line, Circle } from "react-native-svg";
 
 export default function Notlarim() {
   const toast = useToast();
   const [notlar, setNotlar] = useState([]);
+  const [arama, setArama] = useState("");
 
   const yenile = useCallback(() => {
     api.notlar().then(setNotlar).catch((e) => toast(e.message, "hata"));
@@ -42,15 +44,23 @@ export default function Notlarim() {
     }
   };
 
+  const filtrelenmis = useMemo(() =>
+    notlar.filter(n => n.baslik.toLowerCase().includes(arama.toLowerCase())),
+    [notlar, arama]
+  );
+
   return (
     <Sayfa>
-      <View style={styles.ust}>
-        <Pressable onPress={yeniNot} style={styles.buton}>
-          <Text style={styles.butonYazi}>+ Yeni not</Text>
-        </Pressable>
+      <View style={styles.header}>
+        <Text style={theme.type.baslik}>Notlarım</Text>
+        <TextInput
+          style={styles.arama}
+          placeholder="Notlarda ara..."
+          value={arama}
+          onChangeText={setArama}
+          placeholderTextColor={theme.colors.metinSolgun}
+        />
       </View>
-
-      <Text style={theme.type.baslik}>Notlarım</Text>
 
       {notlar.length === 0 ? (
         <BosDurum
@@ -59,70 +69,75 @@ export default function Notlarim() {
           onAksiyon={yeniNot}
         />
       ) : (
-        <View style={styles.liste}>
-          {notlar.map((n) => (
-            <View key={n.id} style={styles.kart}>
-              <Pressable
-                onPress={() => router.push(`/tuval/${n.id}`)}
-                style={({ pressed }) => [styles.kartAna, pressed && { opacity: 0.85 }]}
-              >
-                <Text style={theme.type.altBaslik} numberOfLines={2}>
-                  {n.baslik}
-                </Text>
-                <Text style={styles.alt}>
-                  {n.sahibi ?? "Bilinmeyen"} · {new Date(n.guncelleme).toLocaleDateString("tr-TR")}
-                </Text>
+        <FlatList
+          data={filtrelenmis}
+          keyExtractor={(item) => item.id}
+          numColumns={2}
+          columnWrapperStyle={styles.row}
+          renderItem={({ item }) => (
+            <Pressable
+              onPress={() => router.push(`/tuval/${item.id}`)}
+              style={({ pressed }) => [styles.kart, pressed && { opacity: 0.8 }]}
+            >
+              <Text style={theme.type.altBaslik} numberOfLines={2}>
+                {item.baslik}
+              </Text>
+              <Text style={styles.alt}>{new Date(item.guncelleme).toLocaleDateString("tr-TR")}</Text>
+              <Pressable onPress={() => sil(item)} style={styles.silBtn}>
+                <Text style={styles.silYazi}>Sil</Text>
               </Pressable>
-
-              <Pressable onPress={() => sil(n)} hitSlop={10} style={styles.silAlan}>
-                <Text style={styles.sil}>Sil</Text>
-              </Pressable>
-            </View>
-          ))}
-        </View>
+            </Pressable>
+          )}
+          contentContainerStyle={styles.liste}
+        />
       )}
+
+      {/* FAB - Yeni Not */}
+      <Pressable onPress={yeniNot} style={styles.fab}>
+        <Svg width={24} height={24} viewBox="0 0 24 24">
+          <Line x1="12" y1="5" x2="12" y2="19" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" />
+          <Line x1="5" y1="12" x2="19" y2="12" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" />
+        </Svg>
+      </Pressable>
     </Sayfa>
   );
 }
 
 const styles = StyleSheet.create({
-  ust: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    alignItems: "center",
-    marginBottom: theme.spacing.md,
+  header: { marginBottom: theme.spacing.xl, gap: theme.spacing.sm },
+  arama: {
+    backgroundColor: theme.colors.kart,
+    padding: theme.spacing.md,
+    borderRadius: theme.radius.buton,
+    borderWidth: 1,
+    borderColor: theme.colors.sinir,
+    fontFamily: theme.fonts.normal,
   },
-  buton: {
-    backgroundColor: theme.colors.vurgu,
-    borderRadius: 999,
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-  },
-  butonYazi: { fontFamily: theme.fonts.kalin, fontSize: 15, color: "#FFFFFF" },
-  liste: { marginTop: theme.spacing.md, gap: theme.spacing.sm },
-    kart: {
-    flexDirection: "row",
-    alignItems: "center",
+  liste: { gap: theme.spacing.md, paddingBottom: 100 },
+  row: { gap: theme.spacing.md },
+  kart: {
+    flex: 1,
     backgroundColor: theme.colors.kart,
     borderRadius: theme.radius.kart,
     borderWidth: 1,
     borderColor: theme.colors.sinir,
-    paddingLeft: theme.spacing.md,
-    overflow: "hidden",
+    padding: theme.spacing.md,
+    ...theme.shadows.kucuk,
+    gap: theme.spacing.sm,
   },
-  kartAna: { flex: 1, paddingVertical: theme.spacing.md, paddingRight: theme.spacing.md },
-  alt: {
-    fontFamily: theme.fonts.normal,
-    fontSize: 13,
-    color: theme.colors.metinSolgun,
-    marginTop: 6,
-  },
-  silAlan: {
-    paddingHorizontal: theme.spacing.md,
-    alignSelf: "stretch",
+  alt: { fontFamily: theme.fonts.normal, fontSize: 12, color: theme.colors.metinSolgun },
+  silBtn: { marginTop: "auto", alignSelf: "flex-start", padding: 4 },
+  silYazi: { color: theme.colors.vurguCoral, fontSize: 13, fontFamily: theme.fonts.yari },
+  fab: {
+    position: "absolute",
+    right: 24,
+    bottom: 24,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: theme.colors.vurgu,
+    alignItems: "center",
     justifyContent: "center",
-    borderLeftWidth: 1,
-    borderLeftColor: theme.colors.sinir,
+    ...theme.shadows.buyuk,
   },
-  sil: { fontFamily: theme.fonts.yari, fontSize: 14, color: theme.colors.vurguCoral },
 });
