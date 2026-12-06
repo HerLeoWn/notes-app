@@ -298,7 +298,7 @@ export default function AnaEkran() {
 }
 
 const styles = StyleSheet.create({
-  ustBosluk: { marginTop: 6 },
+  ustBosluk: { marginTop: theme.spacing.xs },
   bolum: { marginTop: theme.spacing.xl, gap: theme.spacing.md },
   uyari: {
     fontFamily: theme.fonts.normal,
@@ -313,7 +313,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: theme.colors.sinir,
     padding: theme.spacing.md,
-    gap: 4,
+    gap: theme.spacing.xs,
     marginBottom: theme.spacing.md,
     ...theme.shadows.kucuk,
   },
